@@ -1,0 +1,492 @@
+<?php include '../includes/admin_auth.php'; ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TJ Market - Modifier un Produit</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #123A72;
+            --accent: #FF7A00;
+            --bg: #f4f7f9;
+            --white: #ffffff;
+            --text: #1A1A1A;
+            --text-light: #667085;
+            --success: #12B76A;
+            --warning: #F79009;
+            --danger: #F04438;
+            --info: #123A72;
+            --sidebar-width: 260px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            width: 100%;
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR STYLE --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--primary);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+            height: 100vh;
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 32px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-left: 10px;
+        }
+        .logo i { color: var(--accent); font-size: 2rem; }
+
+        .menu-group { margin-bottom: 25px; }
+        .menu-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 12px;
+            padding-left: 12px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+        }
+
+        .menu-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #94a3b8;
+            text-decoration: none;
+            margin-bottom: 4px;
+        }
+        .menu-item:hover { background-color: rgba(255,255,255,0.05); color: white; }
+        .menu-item.active { background-color: var(--accent); color: white; font-weight: 600; box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3); }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            height: 100vh;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        header { display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.85rem; font-weight: 800; margin: 0; color: #0f172a; letter-spacing: -0.5px; }
+
+        .btn-back {
+            text-decoration: none;
+            color: var(--text-light);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 10px;
+            transition: all 0.2s;
+            background: white;
+            border: 1px solid #e2e8f0;
+        }
+        .btn-back:hover { color: var(--accent); border-color: var(--accent); background: #f0f9ff; }
+
+        .form-card {
+            background: var(--white);
+            padding: 32px;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            max-width: 900px;
+            border: 1px solid #f1f5f9;
+        }
+
+        .form-section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 24px 0 16px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .form-section-title:first-child { margin-top: 0; }
+        .form-section-title i { color: var(--accent); }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group.full-width { grid-column: span 2; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .input-wrapper { position: relative; }
+        .input-wrapper i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+            font-size: 1.1rem;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            padding-left: 42px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            box-sizing: border-box;
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            background-color: #f8fafc;
+            color: var(--text);
+        }
+        textarea { padding-left: 16px; }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            background-color: white;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Style spécifique pour les inputs file */
+        input[type="file"] {
+            padding: 8px;
+            padding-left: 42px;
+            cursor: pointer;
+        }
+
+        .btn-submit {
+            background: var(--accent);
+            color: white;
+            padding: 16px 24px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 700;
+            width: 100%;
+            transition: all 0.3s;
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn-submit:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);
+        }
+
+        .image-preview-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        .preview-box {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            border: 1px dashed #cbd5e1;
+        }
+        .preview-box img {
+            width: 100%;
+            max-width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            background: white;
+        }
+        .preview-box span { font-size: 0.75rem; color: var(--text-light); font-weight: 600; }
+
+        #responseMessage {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 12px;
+            display: none;
+            font-weight: 600;
+            text-align: center;
+        }
+        .success { background-color: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .error { background-color: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+        @media (max-width: 1024px) {
+            .sidebar { width: 85px; padding: 24px 12px; }
+            .logo span, .menu-item span, .menu-label { display: none; }
+            .sidebar { align-items: center; }
+            .menu-item { justify-content: center; width: 54px; height: 54px; padding: 0; }
+            .logo { padding-left: 0; justify-content: center; }
+        }
+
+        @media (max-width: 768px) {
+            body { display: block; overflow: auto; height: auto; }
+            .sidebar { width: 100%; height: auto; position: relative; padding: 15px; }
+            .main-content { padding: 20px; height: auto; overflow: visible; }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-group.full-width { grid-column: span 1; }
+            .image-preview-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="logo">
+            <i class="ri-flashlight-fill"></i> <span>TJ Market</span>
+        </div>
+
+        <div class="menu-group">
+            <div class="menu-label">Principal</div>
+            <a href="admin.php" class="menu-item"><i class="ri-dashboard-3-line"></i> <span>Tableau de bord</span></a>
+            <a href="manage_orders.php" class="menu-item"><i class="ri-shopping-bag-3-line"></i> <span>Commandes</span></a>
+            <a href="manage_products.php" class="menu-item active"><i class="ri-box-3-line"></i> <span>Produits</span></a>
+            <a href="manage_users.php" class="menu-item"><i class="ri-user-settings-line"></i> <span>Clients</span></a>
+        </div>
+
+        <div class="menu-group">
+            <div class="menu-label">Outils</div>
+            <a href="add_product_view.php" class="menu-item"><i class="ri-add-circle-line"></i> <span>Ajouter</span></a>
+            <a href="../index.html" class="menu-item"><i class="ri-store-2-line"></i> <span>La Boutique</span></a>
+        </div>
+
+        <a href="../api/logout.php" class="menu-item" style="margin-top: auto; color: #f87171;"><i class="ri-logout-circle-r-line"></i> <span>Déconnexion</span></a>
+    </nav>
+
+    <main class="main-content">
+        <header>
+            <h1>Modifier le Produit</h1>
+            <a href="manage_products.php" class="btn-back">
+                <i class="ri-arrow-left-line"></i> Retour
+            </a>
+        </header>
+
+        <div class="form-card">
+            <form id="editProductForm" enctype="multipart/form-data">
+                <input type="hidden" id="id" name="id">
+
+                <div class="form-section-title"><i class="ri-information-line"></i> Informations Générales</div>
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="nom">Nom du produit</label>
+                        <div class="input-wrapper">
+                            <i class="ri-shopping-cart-2-line"></i>
+                            <input type="text" id="nom" name="nom" placeholder="Ex: Riz Basmati 5kg" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prix">Prix (FCFA)</label>
+                        <div class="input-wrapper">
+                            <i class="ri-money-cfa-circle-line"></i>
+                            <input type="number" id="prix" name="prix" placeholder="0.00" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="categorie">Catégorie</label>
+                        <div class="input-wrapper">
+                            <i class="ri-bookmark-3-line"></i>
+                            <select id="categorie" name="categorie" required>
+                                <option value="alimentation">Alimentation</option>
+                                <option value="sante">Santé</option>
+                                <option value="beaute">Beauté</option>
+                                <option value="accessoire">Accessoires</option>
+                                <option value="vetement">Mode / Vêtement</option>
+                                <option value="electronique">Électronique</option>
+                                <option value="electromenager">Électroménager</option>
+                                <option value="maison">Maison</option>
+                                <option value="decoration">Décoration</option>
+                                <option value="sports">Sports</option>
+                                <option value="bricolage">Bricolage</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="description">Description détaillée</label>
+                        <textarea id="description" name="description" rows="5" placeholder="Décrivez les caractéristiques du produit..."></textarea>
+                    </div>
+                </div>
+
+                <div class="form-section-title"><i class="ri-settings-4-line"></i> Spécifications & Promo</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="marque">Marque</label>
+                        <div class="input-wrapper">
+                            <i class="ri-focus-3-line"></i>
+                            <input type="text" id="marque" name="marque" placeholder="Ex: Samsung, Nestlé">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="promo">Promotion (Badge)</label>
+                        <div class="input-wrapper">
+                            <i class="ri-percent-line"></i>
+                            <input type="text" id="promo" name="promo" placeholder="Ex: -10%, Nouveau">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="poids">Poids / Volume</label>
+                        <div class="input-wrapper">
+                            <i class="ri-scales-3-line"></i>
+                            <input type="number" step="0.01" id="poids" name="poids" placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="unite_poids">Unité</label>
+                        <div class="input-wrapper">
+                            <i class="ri-compasses-2-line"></i>
+                            <input type="text" id="unite_poids" name="unite_poids" placeholder="kg, L, g, ml">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section-title"><i class="ri-image-edit-line"></i> Média & Image</div>
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="image">Image du produit</label>
+                        <div class="input-wrapper">
+                            <i class="ri-image-add-line"></i>
+                            <input type="file" id="image" name="image" accept="image/*">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="image-preview-container" style="grid-template-columns: 1fr;">
+                    <div class="preview-box" id="preview1">
+                        <span>Image actuelle</span>
+                        <div id="currentImage1"><img src="https://placehold.co/150x150?text=Pas+d'image" alt=""></div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit">
+                    <i class="ri-save-3-line"></i> Enregistrer les modifications
+                </button>
+            </form>
+            <div id="responseMessage"></div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const productId = urlParams.get('id');
+
+            if (!productId) {
+                document.querySelector('.form-card').innerHTML = '<div class="error"><i class="ri-error-warning-line"></i> ID de produit manquant.</div>';
+                return;
+            }
+
+            try {
+                const response = await fetch(`../api/get_product_details.php?id=${productId}`);
+                const product = await response.json();
+
+                if (product.error) throw new Error(product.error);
+
+                document.getElementById('id').value = product.id;
+                document.getElementById('nom').value = product.nom;
+                document.getElementById('prix').value = product.prix;
+                document.getElementById('categorie').value = product.categorie;
+                document.getElementById('description').value = product.description || '';
+                document.getElementById('marque').value = product.marque || '';
+                document.getElementById('poids').value = product.poids || '';
+                document.getElementById('unite_poids').value = product.unite_poids || '';
+                document.getElementById('promo').value = product.promo || '';
+
+                const processImgPath = (path) => {
+                    if (!path) return "https://placehold.co/150x150?text=Pas+d'image";
+                    if (path.startsWith('http')) return path;
+                    if (path.startsWith('../')) return path;
+                    return '../' + (path.startsWith('img/') ? path : 'img/' + path);
+                };
+
+                document.getElementById('currentImage1').innerHTML = `<img src="${processImgPath(product.image)}" alt="Image actuelle">`;
+
+            } catch (error) {
+                document.querySelector('.form-card').innerHTML = `<div class="error"><i class="ri-error-warning-line"></i> ${error.message}</div>`;
+            }
+        });
+
+        document.getElementById('editProductForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const form = e.target;
+            const formData = new FormData(form);
+            const responseMessageDiv = document.getElementById('responseMessage');
+            const submitBtn = form.querySelector('button[type="submit"]');
+
+            responseMessageDiv.style.display = 'block';
+            responseMessageDiv.className = '';
+            responseMessageDiv.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Mise à jour en cours...';
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('../controllers/update_product.php', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    responseMessageDiv.className = 'success';
+                    responseMessageDiv.innerHTML = '<i class="ri-checkbox-circle-line"></i> ' + result.message;
+                    setTimeout(() => window.location.href = 'manage_products.php', 1500);
+                } else {
+                    throw new Error(result.message || 'Une erreur est survenue.');
+                }
+            } catch (error) {
+                responseMessageDiv.className = 'error';
+                responseMessageDiv.innerHTML = '<i class="ri-error-warning-line"></i> Erreur: ' + error.message;
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

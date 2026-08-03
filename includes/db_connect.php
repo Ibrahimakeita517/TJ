@@ -1,0 +1,118 @@
+<?php
+// Fichier: c:\laragon\www\SuguGo\includes\db_connect.php
+
+// Démarrer la session PHP pour gérer l'authentification
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// En-têtes pour autoriser les requêtes cross-origin (utile pour le développement)
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, Authorization");
+
+$servername = "localhost";
+$username = "root";
+$password = "";
+$dbname = "sugugo_db"; // Nom de la base de données existante
+
+// Connexion au serveur MySQL
+$conn = new mysqli($servername, $username, $password);
+
+// Vérifier si la base existe sans déclencher d'erreur fatale
+$result = $conn->query("SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '$dbname'");
+
+if ($result->num_rows == 0) {
+    // La base n'existe pas, on la crée
+    $conn->query("CREATE DATABASE IF NOT EXISTS $dbname CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+}
+
+// Maintenant on sélectionne la base
+$conn->select_db($dbname);
+
+// Vérifier la connexion finale
+if ($conn->connect_error) {
+  http_response_code(500);
+  echo json_encode(["error" => "Connexion impossible : " . $conn->connect_error]);
+  exit();
+}
+
+// S'assurer que les données sont échangées en UTF-8 (mb4 pour compatibilité totale avec SQL)
+$conn->set_charset("utf8mb4");
+
+// --- CRÉATION DES TABLES SI ELLES N'EXISTENT PAS ---
+
+// Table des produits
+$conn->query("
+    CREATE TABLE IF NOT EXISTS `products` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `nom` VARCHAR(255) NOT NULL,
+        `prix` DECIMAL(10, 2) NOT NULL,
+        `description` TEXT,
+        `categorie` VARCHAR(100),
+        `image` VARCHAR(255),
+        `image2` VARCHAR(255),
+        `promo` INT(3),
+        `marque` VARCHAR(100),
+        `poids` DECIMAL(10, 2),
+        `unite_poids` VARCHAR(50),
+        `date_ajout` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+");
+
+// Table des utilisateurs
+$conn->query("
+    CREATE TABLE IF NOT EXISTS `users` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `nom` VARCHAR(255) NOT NULL,
+        `telephone` VARCHAR(50) NOT NULL UNIQUE,
+        `password` VARCHAR(255) NOT NULL,
+        `is_admin` TINYINT(1) DEFAULT 0,
+        `date_creation` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+");
+
+// Migration : Ajouter is_admin si elle n'existe pas (au cas où la table était déjà là)
+$check_admin = $conn->query("SHOW COLUMNS FROM `users` LIKE 'is_admin'");
+if ($check_admin && $check_admin->num_rows == 0) {
+    $conn->query("ALTER TABLE `users` ADD `is_admin` TINYINT(1) DEFAULT 0 AFTER `password`;");
+}
+
+// Table des commandes
+$conn->query("
+    CREATE TABLE IF NOT EXISTS `orders` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `user_id` INT,
+        `quartier` VARCHAR(255),
+        `rue` VARCHAR(255),
+        `porte` VARCHAR(255),
+        `adresse_vocale` VARCHAR(255),
+        `telephone` VARCHAR(50) NOT NULL,
+        `methode_paiement` VARCHAR(50),
+        `total` DECIMAL(10, 2) NOT NULL,
+        `status` VARCHAR(50) DEFAULT 'pending',
+        `date_commande` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+");
+
+// Table des articles de commande
+$conn->query("
+    CREATE TABLE IF NOT EXISTS `order_items` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `order_id` INT NOT NULL,
+        `product_nom` VARCHAR(255) NOT NULL,
+        `quantite` INT NOT NULL,
+        `prix_unitaire` DECIMAL(10, 2) NOT NULL,
+        FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+");
+
+// Table pour les tokens de réinitialisation de mot de passe
+$conn->query("
+    CREATE TABLE IF NOT EXISTS `password_resets` (
+        `telephone` VARCHAR(50) NOT NULL PRIMARY KEY,
+        `token` VARCHAR(255) NOT NULL,
+        `expires` BIGINT NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+");
