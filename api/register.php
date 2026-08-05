@@ -55,6 +55,8 @@ try {
         $_SESSION['user_name'] = $nom;
         $_SESSION['is_admin'] = false;
 
+        logActivity($conn, 'Inscription', "Nouvel utilisateur: $nom");
+
         echo json_encode([
             'success' => true,
             'message' => 'Inscription réussie !',

@@ -101,6 +101,7 @@ try {
     $stmt_update->bind_param("sddsssssssi", $nom, $prix, $poids, $unite_poids, $categorie, $description, $marque, $promo, $image1_path, $image2_path, $id);
 
     if ($stmt_update->execute()) {
+        logActivity($conn, 'Mise à jour Produit', "Produit '$nom' (ID: $id) mis à jour");
         echo json_encode(['success' => true, 'message' => 'Produit mis à jour avec succès !']);
     } else {
         throw new Exception('Erreur lors de la mise à jour de la base de données: ' . $stmt_update->error);

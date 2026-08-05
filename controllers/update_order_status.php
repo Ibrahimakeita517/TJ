@@ -15,6 +15,7 @@ $status = $conn->real_escape_string($data['status']);
 $sql = "UPDATE orders SET status = '$status' WHERE id = $id";
 
 if ($conn->query($sql) === TRUE) {
+    logActivity($conn, 'Mise à jour Commande', "Statut de la commande #$id changé en: $status");
     echo json_encode(['success' => true]);
 } else {
     echo json_encode(['success' => false, 'message' => $conn->error]);

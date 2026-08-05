@@ -35,48 +35,8 @@ $otp = rand(100000, 999999);
 $_SESSION['reset_otp_' . $telephone] = $otp;
 $_SESSION['reset_otp_expiry_' . $telephone] = time() + 600;
 
-// 4. Envoi WhatsApp Réel (Meta Cloud API)
-// On vérifie si les clés sont bien configurées et différentes des valeurs par défaut
-if (defined('WHATSAPP_TOKEN') && defined('WHATSAPP_PHONE_ID') && !empty(WHATSAPP_TOKEN) && WHATSAPP_TOKEN !== 'votre_access_token_ici') {
-    
-    $api_url = "https://graph.facebook.com/v17.0/" . WHATSAPP_PHONE_ID . "/messages";
-    // Nettoyage du numéro (supprimer le + et les espaces pour l'API)
-    $to_number = preg_replace('/[^0-9]/', '', $telephone);
-
-    $data_msg = [
-        "messaging_product" => "whatsapp",
-        "to" => $to_number,
-        "type" => "text",
-        "text" => [
-            "body" => "TJ Market: Bonjour $nom, votre code de réinitialisation est : $otp"
-        ]
-    ];
-
-    $ch = curl_init($api_url);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data_msg));
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        "Authorization: Bearer " . WHATSAPP_TOKEN,
-        "Content-Type: application/json"
-    ]);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    
-    $response = curl_exec($ch);
-    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    // Si succès (200 ou 201) ou erreur
-    if ($http_code >= 400) {
-        error_log("Erreur WhatsApp API: " . $response);
-        // En cas d'erreur API, on log le code pour le dev
-        error_log("FALLBACK CODE WHATSAPP pour $nom ($telephone) : $otp");
-    }
-    
-    echo json_encode(['success' => true, 'message' => 'Compte trouvé. Code envoyé sur WhatsApp.']);
-
-} else {
-    // Fallback si pas de config ou config par défaut (Simulation)
-    error_log("CODE WHATSAPP pour $nom ($telephone) : $otp");
-    echo json_encode(['success' => true, 'message' => "Compte trouvé. [MODE TEST] Votre code est : $otp"]);
-}
+// 4. Envoi du Code (Simulation ou SMS si configuré)
+// Par défaut, nous simulons l'envoi en le loggant
+error_log("CODE DE RÉINITIALISATION pour $nom ($telephone) : $otp");
+echo json_encode(['success' => true, 'message' => "Compte trouvé. [MODE TEST] Votre code est : $otp"]);
 ?>

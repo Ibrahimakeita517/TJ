@@ -62,6 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param("sddsssssss", $nom, $prix, $poids, $unite_poids, $categorie, $description, $marque, $promo, $image_path, $image2_path);
         
         if ($stmt->execute()) {
+            logActivity($conn, 'Ajout Produit', "Produit '$nom' ajouté (ID: " . $conn->insert_id . ")");
             echo json_encode(['success' => true, 'message' => 'Produit ajouté avec succès !']);
         } else {
             throw new Exception($stmt->error);

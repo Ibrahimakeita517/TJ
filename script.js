@@ -17,9 +17,29 @@ let currentUser = null;
 let pageRefreshIntervalId = null; // ID pour les intervalles de rafraîchissement automatique
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Charger les produits depuis le backend au lieu de la liste statique
-  fetchProducts();
-  checkSession(); // Vérifier si l'utilisateur est déjà connecté
+  const isHomePage = !!document.getElementById('listeProduits');
+  const isCartPage = !!document.getElementById('cartPage');
+  const isOrdersPage = !!document.getElementById('historiquePage');
+  const isProfilePage = !!document.getElementById('profilPage');
+  const isCheckoutPage = !!document.getElementById('checkoutPage');
+  const isContactPage = !!document.getElementById('contactPage');
+
+  // Actions communes
+  checkSession();
+  afficherPanier(); // Pour les compteurs header
+
+  // Actions spécifiques à la page
+  if (isHomePage) {
+    fetchProducts();
+  } else if (isCartPage) {
+    afficherPanier();
+  } else if (isOrdersPage) {
+    rafraichirHistorique();
+  } else if (isProfilePage) {
+    ouvrirPageProfil();
+  } else if (isCheckoutPage) {
+    initialiserCheckout();
+  }
 
   // --- Gestion du tiroir de filtres mobile ---
   const openFilterBtn = document.getElementById('open-filter-sidebar');
@@ -162,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
         modal.style.display = 'none';
         finaliserCommande();
       } else {
-        alert("❌ Code incorrect. Veuillez réessayer.");
+        return;
       }
     });
   }
@@ -197,7 +217,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (contactForm) {
     contactForm.addEventListener('submit', (e) => {
       e.preventDefault(); // Empêche le rechargement de la page
-      afficherNotification("<i class='ri-mail-send-line'></i> Message envoyé avec succès !");
       fermerPageContact();
       e.target.reset(); // Vide le formulaire
     });
@@ -296,7 +315,88 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   afficherPanier(); // Mettre à jour l'affichage du panier au chargement
+
+  // --- SYSTÈME DE JOURNALISATION D'ACTIVITÉ ---
+  initActivityTracking();
 });
+
+function initActivityTracking() {
+    let sessionStartTime = Date.now();
+    let lastActiveTime = Date.now();
+    let isTabActive = true;
+
+    // Détecter si l'onglet est actif
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            isTabActive = false;
+            sendHeartbeat(); // Envoyer un heartbeat final quand on quitte
+        } else {
+            isTabActive = true;
+            lastActiveTime = Date.now();
+        }
+    });
+
+    // Envoyer un heartbeat toutes les 30 secondes
+    setInterval(() => {
+        if (isTabActive) {
+            sendHeartbeat();
+        }
+    }, 30000);
+
+    // Tracer les clics importants
+    document.addEventListener('click', (e) => {
+        const target = e.target.closest('button, a, .produit');
+        if (target) {
+            let action = "Clic";
+            let details = target.innerText || target.getAttribute('title') || target.className;
+
+            if (target.classList.contains('produit')) {
+                action = "Vue Produit (Grille)";
+                details = target.querySelector('.produit-nom').innerText;
+            } else if (target.id === 'btn-ajout-detail') {
+                action = "Ajout Panier (Détail)";
+                details = document.getElementById('detailNom').innerText;
+            } else if (target.classList.contains('btn-quick-add')) {
+                action = "Ajout Panier Rapide";
+                // On essaie de trouver le nom dans le parent .produit
+                const p = target.closest('.produit');
+                if (p) details = p.querySelector('.produit-nom').innerText;
+            }
+
+            logEvent(action, details.trim().substring(0, 100));
+        }
+    });
+
+    async function sendHeartbeat() {
+        const duration = Math.round((Date.now() - sessionStartTime) / 1000);
+        const page = window.location.pathname.split('/').pop() || 'index.php';
+
+        await fetch('api/log_event.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'Heartbeat',
+                details: `Page: ${page}`,
+                duration: duration
+            })
+        });
+    }
+
+    async function logEvent(action, details) {
+        await fetch('api/log_event.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: action,
+                details: details
+            })
+        });
+    }
+
+    // Log de chargement de page initial
+    const page = window.location.pathname.split('/').pop() || 'index.php';
+    logEvent('Visite Page', page);
+}
 
 async function fetchProducts(filters = currentFilters) {
     const divProduits = document.getElementById('listeProduits');
@@ -408,6 +508,12 @@ function afficherProduits() {
     p.setAttribute("data-nom", produit.nom.toLowerCase());
     p.setAttribute("data-categorie", produit.categorie);
 
+    // Badge de promotion
+    let promoBadgeHtml = '';
+    if (produit.promo && produit.promo > 0) {
+        promoBadgeHtml = `<div class="produit-promo-badge">-${produit.promo}%</div>`;
+    }
+
     // Calcul prix ancien si promo
     let prixHtml = `<span class="prix-valeur">${produit.prix} FCFA</span>`;
     if (produit.promo && produit.promo > 0) {
@@ -428,6 +534,7 @@ function afficherProduits() {
 
     p.innerHTML = `
       <div class="produit-image-wrapper">
+        ${promoBadgeHtml}
         <img src="${produit.image}" alt="${produit.nom}" loading="lazy">
       </div>
       <div class="produit-info">
@@ -556,7 +663,6 @@ function ajouterAuPanier(id) {
   }
   sauvegarderPanier();
   afficherPanier();
-  afficherNotification(`<i class="ri-shopping-cart-2-line"></i> ${nom} ajouté au panier !`);
 }
 
 // Rendre les fonctions accessibles globalement pour les onclick dans le HTML généré
@@ -607,9 +713,13 @@ function ouvrirPageDetail(id) {
   
   // Remplir les infos
   const mainImg = document.getElementById('detailImg');
-  mainImg.src = produit.image;
-  mainImg.alt = produit.nom;
-  document.getElementById('detailNom').textContent = produit.nom;
+  if (mainImg) {
+      mainImg.src = produit.image;
+      mainImg.alt = produit.nom;
+  }
+
+  const detailNom = document.getElementById('detailNom');
+  if (detailNom) detailNom.textContent = produit.nom;
 
   // Affichage de la catégorie
   const catElem = document.getElementById('detailCategorie');
@@ -618,39 +728,52 @@ function ouvrirPageDetail(id) {
   }
 
   // Gestion du prix et de la promotion
-  const prixAncien = Math.round(produit.prix / (1 - produit.promo / 100));
   const prixContainer = document.getElementById('detailPrix');
   const promoBadge = document.getElementById('detailPromoBadge');
-  if (produit.promo && produit.promo > 0) {
-      prixContainer.innerHTML = `<span class="prix-valeur">${produit.prix} FCFA</span> <span class="prix-ancien">${prixAncien} F</span>`;
-      promoBadge.textContent = `-${produit.promo}%`;
-      promoBadge.style.display = 'inline-block';
-  } else {
-      prixContainer.innerHTML = `<span class="prix-valeur">${produit.prix} FCFA</span>`;
-      promoBadge.style.display = 'none';
+
+  if (prixContainer) {
+      const prixAncien = Math.round(produit.prix / (1 - (produit.promo || 0) / 100));
+      if (produit.promo && produit.promo > 0) {
+          prixContainer.innerHTML = `<span class="prix-valeur">${produit.prix} FCFA</span> <span class="prix-ancien">${prixAncien} F</span>`;
+          if (promoBadge) {
+              promoBadge.textContent = `-${produit.promo}%`;
+              promoBadge.style.display = 'inline-block';
+          }
+      } else {
+          prixContainer.innerHTML = `<span class="prix-valeur">${produit.prix} FCFA</span>`;
+          if (promoBadge) promoBadge.style.display = 'none';
+      }
   }
   
   // Affichage de la description dynamique
   const detailDesc = document.getElementById('detailDescription');
-  const descTexte = produit.description ? produit.description.trim() : "";
-  detailDesc.innerHTML = descTexte !== "" ? descTexte.replace(/\n/g, '<br>') : "Aucune description disponible.";
+  if (detailDesc) {
+      const descTexte = produit.description ? produit.description.trim() : "";
+      detailDesc.innerHTML = descTexte !== "" ? descTexte.replace(/\n/g, '<br>') : "Aucune description disponible.";
+  }
   
   // Affichage de la marque
   const marqueContainer = document.getElementById('detailMarqueContainer');
-  if (produit.marque) {
-      document.getElementById('detailMarque').textContent = produit.marque;
-      marqueContainer.style.display = 'block';
-  } else {
-      marqueContainer.style.display = 'none';
+  if (marqueContainer) {
+      if (produit.marque) {
+          const marqueElem = document.getElementById('detailMarque');
+          if (marqueElem) marqueElem.textContent = produit.marque;
+          marqueContainer.style.display = 'block';
+      } else {
+          marqueContainer.style.display = 'none';
+      }
   }
 
   // Affichage du poids
   const poidsContainer = document.getElementById('detailPoids');
-  if (produit.poids && produit.unite_poids) {
-      document.getElementById('detailPoidsValeur').textContent = `${produit.poids} ${produit.unite_poids}`;
-      poidsContainer.style.display = 'flex';
-  } else {
-      poidsContainer.style.display = 'none';
+  if (poidsContainer) {
+      if (produit.poids && produit.unite_poids) {
+          const poidsVal = document.getElementById('detailPoidsValeur');
+          if (poidsVal) poidsVal.textContent = `${produit.poids} ${produit.unite_poids}`;
+          poidsContainer.style.display = 'flex';
+      } else {
+          poidsContainer.style.display = 'none';
+      }
   }
 
   // Configurer le bouton d'ajout
@@ -664,11 +787,16 @@ function ouvrirPageDetail(id) {
   const grid = document.getElementById('listeProduits');
   if (grid) grid.style.display = 'none';
 
-  document.getElementById('contactPage').style.display = 'none';
-  document.getElementById('historiquePage').style.display = 'none';
-  document.getElementById('checkoutPage').style.display = 'none';
-  document.getElementById('detailProduit').style.display = 'block';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  ['contactPage', 'historiquePage', 'checkoutPage', 'profilPage', 'cartPage'].forEach(idPage => {
+      const p = document.getElementById(idPage);
+      if (p) p.style.display = 'none';
+  });
+
+  const detailView = document.getElementById('detailProduit');
+  if (detailView) {
+      detailView.style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 }
 
 function fermerPageDetail() {
@@ -678,22 +806,17 @@ function fermerPageDetail() {
 }
 
 function ouvrirPageContact() {
-  document.getElementById('listeProduits').style.display = 'none';
-  clearPageIntervals();
-  document.getElementById('detailProduit').style.display = 'none';
-  document.getElementById('historiquePage').style.display = 'none';
-  document.getElementById('checkoutPage').style.display = 'none';
-  document.getElementById('contactPage').style.display = 'block';
-  window.scrollTo(0, 0);
+    location.href = 'contact.php';
 }
 
 function fermerPageContact() {
-  clearPageIntervals();
-  document.getElementById('contactPage').style.display = 'none';
-  document.getElementById('listeProduits').style.display = 'grid';
+    location.href = 'index.php';
 }
 
 async function rafraichirHistorique() {
+  const isOrdersPage = !!document.getElementById('historiquePage');
+  if (!isOrdersPage) return;
+
   const div = document.getElementById('listeHistorique');
   
   // Pour éviter le scintillement, on ne montre "Chargement..." que la première fois.
@@ -775,8 +898,7 @@ async function annulerCommandeUtilisateur(id) {
         const data = await response.json();
         
         if (data.success) {
-            afficherNotification("<i class='ri-delete-bin-line'></i> Commande annulée.");
-            rafraichirHistorique(); // Mettre à jour l'affichage immédiatement
+                    rafraichirHistorique(); // Mettre à jour l'affichage immédiatement
         } else {
             alert(data.message);
         }
@@ -787,74 +909,58 @@ async function annulerCommandeUtilisateur(id) {
 }
 
 async function ouvrirPageHistorique() {
-  document.getElementById('listeProduits').style.display = 'none';
-  document.getElementById('detailProduit').style.display = 'none';
-  document.getElementById('contactPage').style.display = 'none';
-  document.getElementById('checkoutPage').style.display = 'none';
-  document.getElementById('profilPage').style.display = 'none';
-  document.getElementById('historiquePage').style.display = 'block';
-
-  clearPageIntervals(); // S'assurer qu'il n'y a pas d'autre intervalle actif
-  await rafraichirHistorique(); // Charger les données une première fois
-  
-  // Actualiser l'historique toutes les 3 secondes
-  pageRefreshIntervalId = setInterval(rafraichirHistorique, 3000);
-
-  window.scrollTo(0, 0);
+    location.href = 'orders.php';
 }
 
 function fermerPageHistorique() {
-  clearPageIntervals();
-  document.getElementById('historiquePage').style.display = 'none';
-  document.getElementById('listeProduits').style.display = 'grid';
+    location.href = 'index.php';
 }
 
 function ouvrirPageCart() {
-  clearPageIntervals();
-  document.getElementById('listeProduits').style.display = 'none';
-  document.getElementById('detailProduit').style.display = 'none';
-  document.getElementById('contactPage').style.display = 'none';
-  document.getElementById('historiquePage').style.display = 'none';
-  document.getElementById('checkoutPage').style.display = 'none';
-  document.getElementById('profilPage').style.display = 'none';
-  document.getElementById('cartPage').style.display = 'block';
-  afficherPanier();
-  window.scrollTo(0, 0);
+  location.href = 'cart.php';
 }
 
 function fermerPageCart() {
-  document.getElementById('cartPage').style.display = 'none';
-  document.getElementById('listeProduits').style.display = 'grid';
+  location.href = 'index.php';
 }
 
 function ouvrirPageCheckout() {
-  clearPageIntervals();
-  // VÉRIFICATION DE CONNEXION ICI
   if (!isLoggedIn) {
-    afficherNotification("<i class='ri-lock-line'></i> Veuillez vous connecter pour commander.");
     ouvrirAuthModal();
+    if (window.switchAuthTab) {
+      window.switchAuthTab('login');
+    }
     return;
   }
+  if (Object.keys(panier).length === 0) {
+    location.href = 'cart.php';
+    return;
+  }
+  location.href = 'checkout.php';
+}
 
+function initialiserCheckout() {
+  clearPageIntervals();
+  checkSession().then(() => {
+    if (!isLoggedIn) {
+      ouvrirAuthModal();
+      location.href = 'cart.php';
+      return;
+    }
+    continuerInitialiserCheckout();
+  });
+}
+
+function continuerInitialiserCheckout() {
   // Vérifier si le panier est vide
   if (Object.keys(panier).length === 0) {
-    afficherNotification("<i class='ri-shopping-cart-line'></i> Votre panier est vide !");
+    location.href = 'index.php';
     return;
   }
 
-  // Masquer les autres pages
-  document.getElementById('listeProduits').style.display = 'none';
-  document.getElementById('detailProduit').style.display = 'none';
-  document.getElementById('contactPage').style.display = 'none';
-  document.getElementById('historiquePage').style.display = 'none';
-  document.getElementById('profilPage').style.display = 'none';
-  document.getElementById('cartPage').style.display = 'none';
-
-  // Afficher la page checkout
-  document.getElementById('checkoutPage').style.display = 'block';
-  
   // Remplir le récapitulatif
   const ul = document.getElementById("listePanierCheckout");
+  if (!ul) return;
   ul.innerHTML = "";
   let total = 0;
   
@@ -867,7 +973,9 @@ function ouvrirPageCheckout() {
   }
   
   calculerTotalCheckout(); // Calculer le total initial
-  
+}
+
+function scrollToTop() {
   window.scrollTo(0, 0);
 }
 
@@ -880,9 +988,7 @@ function calculerTotalCheckout() {
 }
 
 function fermerPageCheckout() {
-  clearPageIntervals();
-  document.getElementById('checkoutPage').style.display = 'none';
-  document.getElementById('listeProduits').style.display = 'grid';
+  location.href = 'cart.php';
 }
 
 function recommander(id) {
@@ -899,7 +1005,6 @@ function recommander(id) {
       }
       sauvegarderPanier();
       afficherPanier();
-      afficherNotification("<i class='ri-check-double-line'></i> Articles ajoutés au panier !");
       fermerPageHistorique(); // Retour à la boutique pour voir le panier mis à jour
     }
   }
@@ -928,37 +1033,39 @@ function viderPanier() {
     for (let member in panier) delete panier[member];
     sauvegarderPanier();
     afficherPanier();
-    afficherNotification("<i class='ri-delete-bin-line'></i> Panier vidé !");
   }
 }
 
 function afficherPanier() {
   const ul = document.getElementById("listePanier");
-  if (!ul) return;
-  ul.innerHTML = "";
+  if (ul) {
+    ul.innerHTML = "";
+  }
   let total = 0;
   let nombreArticles = 0;
 
   for (let nom in panier) {
     const item = panier[nom];
-    const li = document.createElement("li");
-    li.innerHTML = `
-      <div class="panier-item-content">
-        <div class="panier-header">
-          <span>${nom}</span>
-          <span>${item.prix * item.quantite} F</span>
-        </div>
-        <div class="panier-controls">
-          <div class="qte-wrapper">
-            <button class="btn-panier" onclick="modifierQuantite('${nom}', -1)">-</button>
-            <span class="quantite" style="margin:0 10px">${item.quantite}</span>
-            <button class="btn-panier" onclick="modifierQuantite('${nom}', 1)">+</button>
+    if (ul) {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <div class="panier-item-content">
+          <div class="panier-header">
+            <span>${nom}</span>
+            <span>${item.prix * item.quantite} F</span>
           </div>
-          <button class="btn-supprimer" onclick="supprimerDuPanier('${nom}')" title="Supprimer"><i class="ri-delete-bin-line"></i></button>
+          <div class="panier-controls">
+            <div class="qte-wrapper">
+              <button class="btn-panier" onclick="modifierQuantite('${nom}', -1)">-</button>
+              <span class="quantite" style="margin:0 10px">${item.quantite}</span>
+              <button class="btn-panier" onclick="modifierQuantite('${nom}', 1)">+</button>
+            </div>
+            <button class="btn-supprimer" onclick="supprimerDuPanier('${nom}')" title="Supprimer"><i class="ri-delete-bin-line"></i></button>
+          </div>
         </div>
-      </div>
-    `;
-    ul.appendChild(li);
+      `;
+      ul.appendChild(li);
+    }
     total += item.prix * item.quantite;
     nombreArticles += item.quantite;
   }
@@ -1166,7 +1273,6 @@ async function finaliserCommande() {
             afficherPanier();
             msg.textContent = "";
         }, 2500);
-        afficherNotification("<i class='ri-checkbox-circle-line'></i> Commande enregistrée !");
 
     } catch (error) {
         console.error('Erreur lors de la finalisation de la commande:', error);
@@ -1195,6 +1301,8 @@ async function checkSession() {
 
 function updateUserUI(connected) {
   const nameDisplay = document.getElementById('user-name-display');
+  const userAccount = document.getElementById('user-menu');
+  const mobileMenuBtn = document.getElementById('btn-menu-mobile');
   const btnLogout = document.getElementById('btn-logout');
   const btnLogoutMobile = document.getElementById('btn-logout-mobile');
   const adminLink = document.getElementById('admin-link');
@@ -1210,6 +1318,8 @@ function updateUserUI(connected) {
 
     nameDisplay.innerHTML = `${salutation}, ${currentUser.nom}`;
     if (mobileGreeting) mobileGreeting.textContent = `${salutation}, ${currentUser.nom}`;
+    if (userAccount) userAccount.classList.add('mobile-hidden');
+    if (mobileMenuBtn) mobileMenuBtn.classList.add('mobile-visible');
     if (btnLogout) btnLogout.style.display = 'flex';
     if (btnLogoutMobile) btnLogoutMobile.style.display = 'flex';
     if (historyLink) historyLink.style.display = 'flex';
@@ -1227,6 +1337,8 @@ function updateUserUI(connected) {
   } else {
     nameDisplay.innerHTML = "Se connecter";
     if (mobileGreeting) mobileGreeting.textContent = "Bienvenue";
+    if (userAccount) userAccount.classList.remove('mobile-hidden');
+    if (mobileMenuBtn) mobileMenuBtn.classList.remove('mobile-visible');
     if (btnLogout) btnLogout.style.display = 'none';
     if (btnLogoutMobile) btnLogoutMobile.style.display = 'none';
     if (historyLink) historyLink.style.display = 'none';
@@ -1292,7 +1404,6 @@ function setupAuthForms() {
       if (data.success) {
         await checkSession(); // Rafraîchir l'état et ATTENDRE la réponse
         fermerAuthModal();
-        afficherNotification("<i class='ri-login-circle-line'></i> Connexion réussie !");
         // Si le panier n'est pas vide, on propose d'aller à la caisse
         if (Object.keys(panier).length > 0) ouvrirPageCheckout();
       } else {
@@ -1325,7 +1436,6 @@ function setupAuthForms() {
       if (data.success) {
         await checkSession(); // Rafraîchir l'état et ATTENDRE la réponse
         fermerAuthModal();
-        afficherNotification("<i class='ri-user-add-line'></i> Compte créé avec succès !");
       } else {
         alert(data.message);
       }
@@ -1352,7 +1462,7 @@ function setupResetPasswordForms() {
           const data = await res.json();
 
           if (data.success) {
-              afficherNotification(data.message); // Affiche le message "WhatsApp dans 60s"
+              afficherNotification(data.message);
               // Passer à l'étape 2
               document.getElementById('resetStep1').style.display = 'none';
               document.getElementById('resetStep2').style.display = 'block';
@@ -1401,7 +1511,6 @@ async function logout() {
   isLoggedIn = false;
   currentUser = null;
   updateUserUI(false);
-  afficherNotification("Déconnexion réussie.");
   fermerPageCheckout(); // Fermer la caisse si ouverte
   if(document.getElementById('profilPage').style.display === 'block') {
       fermerPageProfil();
@@ -1410,28 +1519,27 @@ async function logout() {
 }
 
 async function ouvrirPageProfil() {
-    clearPageIntervals();
-    // Masquer les autres pages
-    document.getElementById('listeProduits').style.display = 'none';
-    document.getElementById('detailProduit').style.display = 'none';
-    document.getElementById('historiquePage').style.display = 'none';
-    document.getElementById('checkoutPage').style.display = 'none';
-    document.getElementById('contactPage').style.display = 'none';
+    const isProfilePage = !!document.getElementById('profilPage');
+    if (!isProfilePage) {
+        location.href = 'profile.php';
+        return;
+    }
 
-    // Afficher le profil
-    document.getElementById('profilPage').style.display = 'block';
+    clearPageIntervals();
     
     // Charger les infos
-    const res = await fetch('api/get_profile.php');
-    const data = await res.json();
-    if(data.success) {
-        document.getElementById('profilNom').value = data.user.nom;
-        document.getElementById('profilTelephone').value = data.user.telephone;
+    try {
+        const res = await fetch('api/get_profile.php');
+        const data = await res.json();
+        if(data.success) {
+            document.getElementById('profilNom').value = data.user.nom;
+            document.getElementById('profilTelephone').value = data.user.telephone;
+        }
+    } catch(e) {
+        console.error("Erreur chargement profil", e);
     }
 }
 
 function fermerPageProfil() {
-    clearPageIntervals();
-    document.getElementById('profilPage').style.display = 'none';
-    document.getElementById('listeProduits').style.display = 'grid';
+    location.href = 'index.php';
 }

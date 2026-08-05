@@ -1,4 +1,7 @@
-<?php include '../includes/admin_auth.php'; ?>
+<?php
+include '../includes/admin_auth.php';
+$lang = include '../includes/lang_fr.php';
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -45,17 +48,18 @@
             box-sizing: border-box;
             transition: all 0.3s ease;
             flex-shrink: 0;
+            overflow-y: auto;
         }
         .logo {
-            font-size: 1.5rem;
-            font-weight: 800;
-            margin-bottom: 32px;
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin-bottom: 40px;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 15px;
             padding-left: 10px;
         }
-        .logo i { color: var(--accent); font-size: 2rem; }
+        .logo i { color: var(--accent); font-size: 3rem; }
 
         .menu-group { margin-bottom: 25px; }
         .menu-label {
@@ -88,10 +92,12 @@
             flex: 1;
             padding: 32px;
             overflow-y: auto;
+            overflow-x: hidden;
             display: flex;
             flex-direction: column;
             gap: 28px;
-            min-height: 0;
+            height: 100vh;
+            box-sizing: border-box;
         }
         header {
             display: flex;
@@ -134,12 +140,12 @@
 
         .tel-link { font-family: monospace; font-weight: 600; color: #1e293b; text-decoration: none; }
 
-        .btn-whatsapp {
+        .btn-tel {
             display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
-            background: #ecfdf5; color: #065f46; border-radius: 10px;
+            background: #f0f9ff; color: #0369a1; border-radius: 10px;
             text-decoration: none; font-weight: 700; font-size: 0.85rem; transition: all 0.2s;
         }
-        .btn-whatsapp:hover { background: #10b981; color: white; transform: translateY(-2px); }
+        .btn-tel:hover { background: #0ea5e9; color: white; transform: translateY(-2px); }
 
         /* --- RESPONSIVE --- */
         @media (max-width: 1024px) {
@@ -151,8 +157,23 @@
         }
 
         @media (max-width: 768px) {
-            body { height: auto; overflow: auto; display: block; }
-            .main-content { padding: 20px; height: auto; overflow: visible; }
+            body {
+                display: block;
+                height: auto;
+                overflow: visible;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                padding: 15px;
+                overflow: visible;
+            }
+            .main-content {
+                padding: 20px;
+                height: auto;
+                overflow: visible;
+            }
             header { flex-direction: column; align-items: flex-start; }
             .user-count-badge { width: 100%; justify-content: center; box-sizing: border-box; }
 
@@ -169,29 +190,32 @@
 
     <nav class="sidebar">
         <div class="logo">
-            <i class="ri-flashlight-fill"></i> <span>TJ Market</span>
+            <i class="ri-flashlight-fill"></i> <span><?php echo $lang['app_name']; ?></span>
         </div>
 
         <div class="menu-group">
             <div class="menu-label">Principal</div>
-            <a href="admin.php" class="menu-item"><i class="ri-dashboard-3-line"></i> <span>Tableau de bord</span></a>
-            <a href="manage_orders.php" class="menu-item"><i class="ri-shopping-bag-3-line"></i> <span>Commandes</span></a>
-            <a href="manage_products.php" class="menu-item"><i class="ri-box-3-line"></i> <span>Produits</span></a>
-            <a href="manage_users.php" class="menu-item active"><i class="ri-user-settings-line"></i> <span>Clients</span></a>
+            <a href="admin.php" class="menu-item"><i class="ri-dashboard-3-line"></i> <span><?php echo $lang['dashboard']; ?></span></a>
+            <a href="manage_orders.php" class="menu-item"><i class="ri-shopping-bag-3-line"></i> <span><?php echo $lang['orders']; ?></span></a>
+            <a href="manage_products.php" class="menu-item"><i class="ri-box-3-line"></i> <span><?php echo $lang['products']; ?></span></a>
+            <a href="manage_users.php" class="menu-item active"><i class="ri-user-settings-line"></i> <span><?php echo $lang['clients']; ?></span></a>
+            <a href="manage_partners.php" class="menu-item"><i class="ri-hand-heart-line"></i> <span><?php echo $lang['partners']; ?></span></a>
+            <a href="manage_activity.php" class="menu-item"><i class="ri-history-line"></i> <span><?php echo $lang['activity_log']; ?></span></a>
+            <a href="profile.php" class="menu-item"><i class="ri-admin-line"></i> <span><?php echo $lang['admin_profile']; ?></span></a>
         </div>
 
         <div class="menu-group">
             <div class="menu-label">Outils</div>
-            <a href="add_product_view.php" class="menu-item"><i class="ri-add-circle-line"></i> <span>Ajouter</span></a>
-            <a href="../index.html" class="menu-item"><i class="ri-store-2-line"></i> <span>La Boutique</span></a>
+            <a href="add_product_view.php" class="menu-item"><i class="ri-add-circle-line"></i> <span><?php echo $lang['add']; ?></span></a>
+            <a href="../index.html" class="menu-item"><i class="ri-store-2-line"></i> <span><?php echo $lang['shop']; ?></span></a>
         </div>
 
-        <a href="../api/logout.php" class="menu-item" style="margin-top: auto; color: #f87171;"><i class="ri-logout-circle-r-line"></i> <span>Déconnexion</span></a>
+        <a href="../api/logout.php" class="menu-item" style="margin-top: auto; color: #f87171;"><i class="ri-logout-circle-r-line"></i> <span><?php echo $lang['logout']; ?></span></a>
     </nav>
 
     <main class="main-content">
         <header>
-            <h1>Liste des Clients</h1>
+            <h1><?php echo $lang['manage_users']; ?></h1>
             <div class="user-count-badge">
                 <i class="ri-group-line" style="color:var(--accent)"></i>
                 <span id="user-count">0</span> Membres inscrits
@@ -202,10 +226,10 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Client</th>
-                        <th>Téléphone</th>
-                        <th>Inscription</th>
-                        <th style="text-align: right;">Action</th>
+                        <th><?php echo $lang['clients']; ?></th>
+                        <th><?php echo $lang['phone']; ?></th>
+                        <th><?php echo $lang['date_joined']; ?></th>
+                        <th style="text-align: right;"><?php echo $lang['actions']; ?></th>
                     </tr>
                 </thead>
                 <tbody id="userListBody">
@@ -261,8 +285,8 @@
                             ${date}
                         </td>
                         <td style="text-align: right;">
-                            <a href="https://wa.me/${cleanTel}" target="_blank" class="btn-whatsapp">
-                                <i class="ri-whatsapp-line"></i> <span>WhatsApp</span>
+                            <a href="tel:${user.telephone}" class="btn-tel">
+                                <i class="ri-phone-line"></i> <span>Appeler</span>
                             </a>
                         </td>
                     `;

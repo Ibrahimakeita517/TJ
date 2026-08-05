@@ -25,6 +25,10 @@ if ($user = $result->fetch_assoc()) {
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_name'] = $user['nom'];
             $_SESSION['is_admin'] = true;
+
+            // Log de l'activité
+            logActivity($conn, 'Connexion Admin', 'Connexion réussie à l\'interface d\'administration');
+
             echo json_encode(['success' => true]);
         } else {
             echo json_encode(['success' => false, 'message' => 'Accès refusé. Vous n\'êtes pas un administrateur.']);

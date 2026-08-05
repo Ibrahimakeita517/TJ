@@ -36,6 +36,7 @@ $stmt = $conn->prepare("UPDATE users SET password = ? WHERE telephone = ?");
 $stmt->bind_param("ss", $hashed_password, $telephone);
 
 if ($stmt->execute()) {
+    logActivity($conn, 'Réinitialisation MDP', "Mot de passe réinitialisé pour le téléphone: $telephone");
     // Nettoyer la session OTP pour éviter la réutilisation
     unset($_SESSION['reset_otp_' . $telephone]);
     unset($_SESSION['reset_otp_expiry_' . $telephone]);

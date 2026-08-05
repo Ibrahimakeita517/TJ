@@ -1,4 +1,7 @@
-<?php include '../includes/admin_auth.php'; ?>
+<?php
+include '../includes/admin_auth.php';
+$lang = include '../includes/lang_fr.php';
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -28,7 +31,7 @@
             margin: 0;
             display: flex;
             height: 100vh;
-            width: 100%;
+            width: 100vw;
             color: var(--text);
             overflow: hidden;
         }
@@ -44,19 +47,18 @@
             box-sizing: border-box;
             transition: all 0.3s ease;
             flex-shrink: 0;
-            height: 100vh;
             overflow-y: auto;
         }
         .logo {
-            font-size: 1.5rem;
-            font-weight: 800;
-            margin-bottom: 32px;
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin-bottom: 40px;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 15px;
             padding-left: 10px;
         }
-        .logo i { color: var(--accent); font-size: 2rem; }
+        .logo i { color: var(--accent); font-size: 3rem; }
 
         .menu-group { margin-bottom: 25px; }
         .menu-label {
@@ -88,11 +90,12 @@
         .main-content {
             flex: 1;
             padding: 32px;
+            overflow-y: auto;
+            overflow-x: hidden;
             display: flex;
             flex-direction: column;
             gap: 28px;
             height: 100vh;
-            overflow-y: auto;
             box-sizing: border-box;
         }
         header {
@@ -127,7 +130,8 @@
         /* --- TABLE / CARD SYSTEM --- */
         .table-card {
             background: white; border-radius: 20px; border: 1px solid #f1f5f9;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            overflow-x: auto; /* Permet le scroll horizontal sur le tableau si besoin */
         }
 
         table { width: 100%; border-collapse: collapse; }
@@ -176,15 +180,20 @@
         @media (max-width: 768px) {
             body {
                 display: block;
+                height: auto;
+                overflow: visible;
             }
             .sidebar {
                 width: 100%;
                 height: auto;
                 position: relative;
                 padding: 15px;
+                overflow: visible;
             }
             .main-content {
                 padding: 20px;
+                height: auto;
+                overflow: visible;
             }
             header { flex-direction: column; align-items: flex-start; }
             .header-actions { width: 100%; flex-direction: column; }
@@ -215,35 +224,38 @@
 
     <nav class="sidebar">
         <div class="logo">
-            <i class="ri-flashlight-fill"></i> <span>TJ Market</span>
+            <i class="ri-flashlight-fill"></i> <span><?php echo $lang['app_name']; ?></span>
         </div>
 
         <div class="menu-group">
             <div class="menu-label">Principal</div>
-            <a href="admin.php" class="menu-item"><i class="ri-dashboard-3-line"></i> <span>Tableau de bord</span></a>
-            <a href="manage_orders.php" class="menu-item"><i class="ri-shopping-bag-3-line"></i> <span>Commandes</span></a>
-            <a href="manage_products.php" class="menu-item active"><i class="ri-box-3-line"></i> <span>Produits</span></a>
-            <a href="manage_users.php" class="menu-item"><i class="ri-user-settings-line"></i> <span>Clients</span></a>
+            <a href="admin.php" class="menu-item"><i class="ri-dashboard-3-line"></i> <span><?php echo $lang['dashboard']; ?></span></a>
+            <a href="manage_orders.php" class="menu-item"><i class="ri-shopping-bag-3-line"></i> <span><?php echo $lang['orders']; ?></span></a>
+            <a href="manage_products.php" class="menu-item active"><i class="ri-box-3-line"></i> <span><?php echo $lang['products']; ?></span></a>
+            <a href="manage_users.php" class="menu-item"><i class="ri-user-settings-line"></i> <span><?php echo $lang['clients']; ?></span></a>
+            <a href="manage_partners.php" class="menu-item"><i class="ri-hand-heart-line"></i> <span><?php echo $lang['partners']; ?></span></a>
+            <a href="manage_activity.php" class="menu-item"><i class="ri-history-line"></i> <span><?php echo $lang['activity_log']; ?></span></a>
+            <a href="profile.php" class="menu-item"><i class="ri-admin-line"></i> <span><?php echo $lang['admin_profile']; ?></span></a>
         </div>
 
         <div class="menu-group">
             <div class="menu-label">Outils</div>
-            <a href="add_product_view.php" class="menu-item"><i class="ri-add-circle-line"></i> <span>Ajouter</span></a>
-            <a href="../index.html" class="menu-item"><i class="ri-store-2-line"></i> <span>La Boutique</span></a>
+            <a href="add_product_view.php" class="menu-item"><i class="ri-add-circle-line"></i> <span><?php echo $lang['add']; ?></span></a>
+            <a href="../index.html" class="menu-item"><i class="ri-store-2-line"></i> <span><?php echo $lang['shop']; ?></span></a>
         </div>
 
-        <a href="../api/logout.php" class="menu-item" style="margin-top: auto; color: #f87171;"><i class="ri-logout-circle-r-line"></i> <span>Déconnexion</span></a>
+        <a href="../api/logout.php" class="menu-item" style="margin-top: auto; color: #f87171;"><i class="ri-logout-circle-r-line"></i> <span><?php echo $lang['logout']; ?></span></a>
     </nav>
 
     <main class="main-content">
         <header>
-            <h1>Gestion du Catalogue</h1>
+            <h1><?php echo $lang['manage_products']; ?></h1>
             <div class="header-actions">
                 <div class="search-box">
                     <i class="ri-search-2-line"></i>
-                    <input type="text" id="productSearchInput" onkeyup="searchProducts()" placeholder="Rechercher Riz, Huile, Beauté...">
+                    <input type="text" id="productSearchInput" onkeyup="searchProducts()" placeholder="<?php echo $lang['search']; ?>...">
                 </div>
-                <a href="add_product_view.php" class="btn-primary"><i class="ri-add-line"></i> Nouveau Produit</a>
+                <a href="add_product_view.php" class="btn-primary"><i class="ri-add-line"></i> <?php echo $lang['add_product']; ?></a>
             </div>
         </header>
 
@@ -251,10 +263,10 @@
             <table class="product-table">
                 <thead>
                     <tr>
-                        <th>Produit</th>
-                        <th>Prix (FCFA)</th>
-                        <th>Catégorie</th>
-                        <th style="text-align: right;">Actions</th>
+                        <th><?php echo $lang['name']; ?></th>
+                        <th><?php echo $lang['price']; ?> (FCFA)</th>
+                        <th><?php echo $lang['category']; ?></th>
+                        <th style="text-align: right;"><?php echo $lang['actions']; ?></th>
                     </tr>
                 </thead>
                 <tbody id="productListBody">

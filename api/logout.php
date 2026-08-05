@@ -3,6 +3,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+require_once '../includes/db_connect.php';
+logActivity($conn, 'Déconnexion', "L'utilisateur s'est déconnecté");
+
 // Nettoyage de la session
 session_unset();
 session_destroy();

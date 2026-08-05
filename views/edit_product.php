@@ -1,10 +1,13 @@
-<?php include '../includes/admin_auth.php'; ?>
+<?php
+include '../includes/admin_auth.php';
+$lang = include '../includes/lang_fr.php';
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TJ Market - Modifier un Produit</title>
+    <title><?php echo $lang['app_name']; ?> - <?php echo $lang['edit_product']; ?></title>
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -28,7 +31,7 @@
             margin: 0;
             display: flex;
             height: 100vh;
-            width: 100%;
+            width: 100vw;
             color: var(--text);
             overflow: hidden;
         }
@@ -44,18 +47,18 @@
             box-sizing: border-box;
             transition: all 0.3s ease;
             flex-shrink: 0;
-            height: 100vh;
+            overflow-y: auto;
         }
         .logo {
-            font-size: 1.5rem;
-            font-weight: 800;
-            margin-bottom: 32px;
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin-bottom: 40px;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 15px;
             padding-left: 10px;
         }
-        .logo i { color: var(--accent); font-size: 2rem; }
+        .logo i { color: var(--accent); font-size: 3rem; }
 
         .menu-group { margin-bottom: 25px; }
         .menu-label {
@@ -87,11 +90,12 @@
         .main-content {
             flex: 1;
             padding: 32px;
+            overflow-y: auto;
+            overflow-x: hidden;
             display: flex;
             flex-direction: column;
             gap: 28px;
             height: 100vh;
-            overflow-y: auto;
             box-sizing: border-box;
         }
         header { display: flex; justify-content: space-between; align-items: center; }
@@ -265,9 +269,23 @@
         }
 
         @media (max-width: 768px) {
-            body { display: block; overflow: auto; height: auto; }
-            .sidebar { width: 100%; height: auto; position: relative; padding: 15px; }
-            .main-content { padding: 20px; height: auto; overflow: visible; }
+            body {
+                display: block;
+                height: auto;
+                overflow: visible;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                padding: 15px;
+                overflow: visible;
+            }
+            .main-content {
+                padding: 20px;
+                height: auto;
+                overflow: visible;
+            }
             .form-grid { grid-template-columns: 1fr; }
             .form-group.full-width { grid-column: span 1; }
             .image-preview-container { grid-template-columns: 1fr; }
@@ -281,27 +299,30 @@
         </div>
 
         <div class="menu-group">
-            <div class="menu-label">Principal</div>
-            <a href="admin.php" class="menu-item"><i class="ri-dashboard-3-line"></i> <span>Tableau de bord</span></a>
-            <a href="manage_orders.php" class="menu-item"><i class="ri-shopping-bag-3-line"></i> <span>Commandes</span></a>
-            <a href="manage_products.php" class="menu-item active"><i class="ri-box-3-line"></i> <span>Produits</span></a>
-            <a href="manage_users.php" class="menu-item"><i class="ri-user-settings-line"></i> <span>Clients</span></a>
+            <div class="menu-label"><?php echo $lang['dashboard']; ?></div>
+            <a href="admin.php" class="menu-item"><i class="ri-dashboard-3-line"></i> <span><?php echo $lang['dashboard']; ?></span></a>
+            <a href="manage_orders.php" class="menu-item"><i class="ri-shopping-bag-3-line"></i> <span><?php echo $lang['orders']; ?></span></a>
+            <a href="manage_products.php" class="menu-item active"><i class="ri-box-3-line"></i> <span><?php echo $lang['products']; ?></span></a>
+            <a href="manage_users.php" class="menu-item"><i class="ri-user-settings-line"></i> <span><?php echo $lang['clients']; ?></span></a>
+            <a href="manage_partners.php" class="menu-item"><i class="ri-hand-heart-line"></i> <span><?php echo $lang['partners']; ?></span></a>
+            <a href="manage_activity.php" class="menu-item"><i class="ri-history-line"></i> <span><?php echo $lang['activity_log']; ?></span></a>
+            <a href="profile.php" class="menu-item"><i class="ri-admin-line"></i> <span><?php echo $lang['admin_profile']; ?></span></a>
         </div>
 
         <div class="menu-group">
-            <div class="menu-label">Outils</div>
-            <a href="add_product_view.php" class="menu-item"><i class="ri-add-circle-line"></i> <span>Ajouter</span></a>
-            <a href="../index.html" class="menu-item"><i class="ri-store-2-line"></i> <span>La Boutique</span></a>
+            <div class="menu-label"><?php echo $lang['add']; ?></div>
+            <a href="add_product_view.php" class="menu-item"><i class="ri-add-circle-line"></i> <span><?php echo $lang['add']; ?></span></a>
+            <a href="../index.html" class="menu-item"><i class="ri-store-2-line"></i> <span><?php echo $lang['shop']; ?></span></a>
         </div>
 
-        <a href="../api/logout.php" class="menu-item" style="margin-top: auto; color: #f87171;"><i class="ri-logout-circle-r-line"></i> <span>Déconnexion</span></a>
+        <a href="../api/logout.php" class="menu-item" style="margin-top: auto; color: #f87171;"><i class="ri-logout-circle-r-line"></i> <span><?php echo $lang['logout']; ?></span></a>
     </nav>
 
     <main class="main-content">
         <header>
-            <h1>Modifier le Produit</h1>
+            <h1><?php echo $lang['edit_product']; ?></h1>
             <a href="manage_products.php" class="btn-back">
-                <i class="ri-arrow-left-line"></i> Retour
+                <i class="ri-arrow-left-line"></i> <?php echo $lang['back']; ?>
             </a>
         </header>
 
@@ -309,10 +330,10 @@
             <form id="editProductForm" enctype="multipart/form-data">
                 <input type="hidden" id="id" name="id">
 
-                <div class="form-section-title"><i class="ri-information-line"></i> Informations Générales</div>
+                <div class="form-section-title"><i class="ri-information-line"></i> <?php echo $lang['general_info']; ?></div>
                 <div class="form-grid">
                     <div class="form-group full-width">
-                        <label for="nom">Nom du produit</label>
+                        <label for="nom"><?php echo $lang['product_name']; ?></label>
                         <div class="input-wrapper">
                             <i class="ri-shopping-cart-2-line"></i>
                             <input type="text" id="nom" name="nom" placeholder="Ex: Riz Basmati 5kg" required>
@@ -320,7 +341,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="prix">Prix (FCFA)</label>
+                        <label for="prix"><?php echo $lang['price']; ?> (FCFA)</label>
                         <div class="input-wrapper">
                             <i class="ri-money-cfa-circle-line"></i>
                             <input type="number" id="prix" name="prix" placeholder="0.00" required>
@@ -328,35 +349,35 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="categorie">Catégorie</label>
+                        <label for="categorie"><?php echo $lang['category']; ?></label>
                         <div class="input-wrapper">
                             <i class="ri-bookmark-3-line"></i>
                             <select id="categorie" name="categorie" required>
-                                <option value="alimentation">Alimentation</option>
-                                <option value="sante">Santé</option>
-                                <option value="beaute">Beauté</option>
-                                <option value="accessoire">Accessoires</option>
-                                <option value="vetement">Mode / Vêtement</option>
-                                <option value="electronique">Électronique</option>
-                                <option value="electromenager">Électroménager</option>
-                                <option value="maison">Maison</option>
-                                <option value="decoration">Décoration</option>
-                                <option value="sports">Sports</option>
-                                <option value="bricolage">Bricolage</option>
+                                <option value="alimentation"><?php echo $lang['cat_alimentation']; ?></option>
+                                <option value="sante"><?php echo $lang['cat_sante']; ?></option>
+                                <option value="beaute"><?php echo $lang['cat_beaute']; ?></option>
+                                <option value="accessoire"><?php echo $lang['cat_accessoires']; ?></option>
+                                <option value="vetement"><?php echo $lang['cat_mode']; ?></option>
+                                <option value="electronique"><?php echo $lang['cat_electronique']; ?></option>
+                                <option value="electromenager"><?php echo $lang['cat_electromenager']; ?></option>
+                                <option value="maison"><?php echo $lang['cat_maison']; ?></option>
+                                <option value="decoration"><?php echo $lang['cat_decoration']; ?></option>
+                                <option value="sports"><?php echo $lang['cat_sports']; ?></option>
+                                <option value="bricolage"><?php echo $lang['cat_bricolage']; ?></option>
                             </select>
                         </div>
                     </div>
 
                     <div class="form-group full-width">
-                        <label for="description">Description détaillée</label>
+                        <label for="description"><?php echo $lang['detailed_description']; ?></label>
                         <textarea id="description" name="description" rows="5" placeholder="Décrivez les caractéristiques du produit..."></textarea>
                     </div>
                 </div>
 
-                <div class="form-section-title"><i class="ri-settings-4-line"></i> Spécifications & Promo</div>
+                <div class="form-section-title"><i class="ri-settings-4-line"></i> <?php echo $lang['specifications_promo']; ?></div>
                 <div class="form-grid">
                     <div class="form-group">
-                        <label for="marque">Marque</label>
+                        <label for="marque"><?php echo $lang['brand']; ?></label>
                         <div class="input-wrapper">
                             <i class="ri-focus-3-line"></i>
                             <input type="text" id="marque" name="marque" placeholder="Ex: Samsung, Nestlé">
@@ -364,7 +385,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="promo">Promotion (Badge)</label>
+                        <label for="promo"><?php echo $lang['promo_badge']; ?></label>
                         <div class="input-wrapper">
                             <i class="ri-percent-line"></i>
                             <input type="text" id="promo" name="promo" placeholder="Ex: -10%, Nouveau">
@@ -372,7 +393,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="poids">Poids / Volume</label>
+                        <label for="poids"><?php echo $lang['weight_volume']; ?></label>
                         <div class="input-wrapper">
                             <i class="ri-scales-3-line"></i>
                             <input type="number" step="0.01" id="poids" name="poids" placeholder="0.00">
@@ -380,7 +401,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="unite_poids">Unité</label>
+                        <label for="unite_poids"><?php echo $lang['unit']; ?></label>
                         <div class="input-wrapper">
                             <i class="ri-compasses-2-line"></i>
                             <input type="text" id="unite_poids" name="unite_poids" placeholder="kg, L, g, ml">
@@ -388,10 +409,10 @@
                     </div>
                 </div>
 
-                <div class="form-section-title"><i class="ri-image-edit-line"></i> Média & Image</div>
+                <div class="form-section-title"><i class="ri-image-edit-line"></i> <?php echo $lang['media_image']; ?></div>
                 <div class="form-grid">
                     <div class="form-group full-width">
-                        <label for="image">Image du produit</label>
+                        <label for="image"><?php echo $lang['image']; ?></label>
                         <div class="input-wrapper">
                             <i class="ri-image-add-line"></i>
                             <input type="file" id="image" name="image" accept="image/*">
@@ -401,13 +422,13 @@
 
                 <div class="image-preview-container" style="grid-template-columns: 1fr;">
                     <div class="preview-box" id="preview1">
-                        <span>Image actuelle</span>
+                        <span><?php echo $lang['current_image']; ?></span>
                         <div id="currentImage1"><img src="https://placehold.co/150x150?text=Pas+d'image" alt=""></div>
                     </div>
                 </div>
 
                 <button type="submit" class="btn-submit">
-                    <i class="ri-save-3-line"></i> Enregistrer les modifications
+                    <i class="ri-save-3-line"></i> <?php echo $lang['save_changes']; ?>
                 </button>
             </form>
             <div id="responseMessage"></div>
@@ -420,7 +441,7 @@
             const productId = urlParams.get('id');
 
             if (!productId) {
-                document.querySelector('.form-card').innerHTML = '<div class="error"><i class="ri-error-warning-line"></i> ID de produit manquant.</div>';
+                document.querySelector('.form-card').innerHTML = `<div class="error"><i class="ri-error-warning-line"></i> <?php echo $lang['missing_product_id']; ?></div>`;
                 return;
             }
 
@@ -463,7 +484,7 @@
 
             responseMessageDiv.style.display = 'block';
             responseMessageDiv.className = '';
-            responseMessageDiv.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> Mise à jour en cours...';
+            responseMessageDiv.innerHTML = `<i class="ri-loader-4-line ri-spin"></i> <?php echo $lang['updating']; ?>`;
             submitBtn.disabled = true;
 
             try {

@@ -35,6 +35,7 @@ try {
         $stmt_delete->bind_param("i", $id);
         
         if ($stmt_delete->execute()) {
+            logActivity($conn, 'Suppression Produit', "Produit ID: $id supprimé");
             // 3. Si la suppression réussit, supprimer les fichiers image du serveur
             if ($product['image'] && file_exists($product['image'])) {
                 unlink($product['image']);

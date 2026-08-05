@@ -44,6 +44,8 @@ try {
             $_SESSION['user_name'] = $user['nom'];
             $_SESSION['is_admin'] = (!empty($user['is_admin']) && $user['is_admin'] == 1);
 
+            logActivity($conn, 'Connexion Client', "Utilisateur connecté: " . $user['nom']);
+
             echo json_encode([
                 'success' => true,
                 'message' => 'Connexion réussie',

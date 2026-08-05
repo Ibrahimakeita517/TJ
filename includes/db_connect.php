@@ -116,3 +116,56 @@ $conn->query("
         `expires` BIGINT NOT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ");
+
+// Table des activités (Journal)
+$conn->query("
+    CREATE TABLE IF NOT EXISTS `activity_log` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `user_id` INT,
+        `action` VARCHAR(255) NOT NULL,
+        `details` TEXT,
+        `ip_address` VARCHAR(45),
+        `duration` INT DEFAULT 0,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+");
+
+// Migration pour ajouter la colonne duration si elle n'existe pas
+$check_duration = $conn->query("SHOW COLUMNS FROM `activity_log` LIKE 'duration'");
+if ($check_duration && $check_duration->num_rows == 0) {
+    $conn->query("ALTER TABLE `activity_log` ADD `duration` INT DEFAULT 0 AFTER `ip_address`;");
+}
+
+/**
+ * Enregistre une activité dans le journal
+ */
+function logActivity($conn, $action, $details = null, $duration = 0) {
+    if (!$conn) return;
+
+    $user_id = isset($_SESSION['user_id']) ? intval($_SESSION['user_id']) : null;
+    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    $details = $details ?? '';
+    $duration = intval($duration);
+
+    $query = "INSERT INTO activity_log (user_id, action, details, ip_address, duration) VALUES (?, ?, ?, ?, ?)";
+    $stmt = $conn->prepare($query);
+    if ($stmt) {
+        $stmt->bind_param("isssi", $user_id, $action, $details, $ip, $duration);
+        $stmt->execute();
+        $stmt->close();
+    }
+}
+
+// Table des partenaires
+$conn->query("
+    CREATE TABLE IF NOT EXISTS `partners` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `type` VARCHAR(50) NOT NULL,
+        `nom` VARCHAR(100) NOT NULL,
+        `telephone` VARCHAR(20) NOT NULL,
+        `email` VARCHAR(100) NOT NULL,
+        `message` TEXT,
+        `date_demande` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+");

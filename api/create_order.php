@@ -72,6 +72,8 @@ try {
     $order_id = $conn->insert_id; // Récupérer l'ID de la commande qui vient d'être créée
     $stmt->close();
 
+    logActivity($conn, 'Nouvelle Commande', "Commande #$order_id passée pour un montant de $total FCFA");
+
     // 2. Insérer chaque article dans la table `order_items`
     $stmt_items = $conn->prepare("INSERT INTO order_items (order_id, product_nom, quantite, prix_unitaire) VALUES (?, ?, ?, ?)");
     foreach ($items as $item) {
