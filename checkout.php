@@ -61,20 +61,6 @@
                             <input type="text" id="quartier" name="quartier" placeholder="Ex: Badalabougou">
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label for="rue">Rue</label>
-                        <div class="input-icon-wrapper">
-                            <i class="ri-road-map-line"></i>
-                            <input type="text" id="rue" name="rue" placeholder="Ex: Rue 123">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="porte">Porte</label>
-                        <div class="input-icon-wrapper">
-                            <i class="ri-door-line"></i>
-                            <input type="text" id="porte" name="porte" placeholder="Ex: Porte 456">
-                        </div>
-                    </div>
                 </div>
 
                 <!-- Champ pour la description vocale -->
@@ -94,7 +80,7 @@
                     <label for="telephone">Numéro de téléphone (pour le livreur)</label>
                     <div class="input-icon-wrapper">
                         <i class="ri-phone-line"></i>
-                        <input type="tel" id="telephone" name="telephone" placeholder="Ex: 76000000">
+                        <input type="tel" id="telephone" name="telephone" placeholder="Ex: 76000000" required>
                     </div>
                 </div>
               </section>

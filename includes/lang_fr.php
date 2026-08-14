@@ -9,6 +9,8 @@ return [
     'partners' => 'Partenaires',
     'activity_log' => 'Journal d\'activité',
     'admin_profile' => 'Compte Admin',
+    'customer_support' => 'Support Client',
+    'support' => 'Besoin d\'aide ?',
     'add' => 'Ajouter',
     'shop' => 'La Boutique',
     'logout' => 'Déconnexion',

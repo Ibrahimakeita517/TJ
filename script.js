@@ -16,6 +16,14 @@ let isLoggedIn = false; // État de connexion
 let currentUser = null;
 let pageRefreshIntervalId = null; // ID pour les intervalles de rafraîchissement automatique
 
+// --- FONCTIONS DE SÉCURITÉ ---
+function escapeHTML(str) {
+    if (!str) return "";
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const isHomePage = !!document.getElementById('listeProduits');
   const isCartPage = !!document.getElementById('cartPage');
@@ -215,10 +223,44 @@ document.addEventListener('DOMContentLoaded', () => {
   // Gestion du formulaire de contact
   const contactForm = document.getElementById('contactForm');
   if (contactForm) {
-    contactForm.addEventListener('submit', (e) => {
-      e.preventDefault(); // Empêche le rechargement de la page
-      fermerPageContact();
-      e.target.reset(); // Vide le formulaire
+    contactForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!isLoggedIn) {
+        ouvrirAuthModal();
+        return;
+      }
+
+      const nom = document.getElementById('contactNom').value;
+      const contact = document.getElementById('contactContact').value;
+      const message = document.getElementById('contactMessage').value;
+      const btn = document.getElementById('btn-envoyer-contact');
+
+      if (btn) btn.disabled = true;
+
+      try {
+        const response = await fetch('api/send_contact.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nom, contact, message })
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            afficherNotification("<i class='ri-checkbox-circle-line'></i> Message envoyé !");
+            e.target.reset();
+            setTimeout(() => {
+                location.href = 'index.php';
+            }, 2000);
+        } else {
+            alert(data.message);
+            if (btn) btn.disabled = false;
+        }
+      } catch (error) {
+        console.error("Erreur envoi contact:", error);
+        alert("Une erreur est survenue.");
+        if (btn) btn.disabled = false;
+      }
     });
   }
 
@@ -398,59 +440,74 @@ function initActivityTracking() {
     logEvent('Visite Page', page);
 }
 
+// Cache persistant pour une rapidité absolue (même après actualisation)
+let produitsCache = JSON.parse(localStorage.getItem('tj_cache_produits')) || {};
+
+function showSkeletons() {
+    const divProduits = document.getElementById('listeProduits');
+    if (!divProduits) return;
+
+    let skeletonHtml = '';
+    for (let i = 0; i < 8; i++) {
+        skeletonHtml += `
+            <div class="produit skeleton-container">
+                <div class="produit-image-wrapper skeleton skeleton-img"></div>
+                <div class="produit-info">
+                    <div class="skeleton skeleton-text"></div>
+                    <div class="skeleton skeleton-text" style="width: 60%"></div>
+                    <div class="skeleton skeleton-price"></div>
+                </div>
+            </div>
+        `;
+    }
+    divProduits.innerHTML = skeletonHtml;
+}
+
 async function fetchProducts(filters = currentFilters) {
     const divProduits = document.getElementById('listeProduits');
     const loader = document.getElementById('searchLoader');
-    if (loader) loader.style.display = 'block';
-    divProduits.style.opacity = '0.5';
-    divProduits.style.transition = 'opacity 0.2s';
-    
+
+    const cacheKey = JSON.stringify(filters);
+
+    // 1. Affichage immédiat si en cache
+    if (produitsCache[cacheKey]) {
+        produits = produitsCache[cacheKey];
+        afficherProduits();
+        if (loader) loader.style.display = 'none';
+    } else {
+        // 2. Sinon, afficher les "Skeletons" pour donner une impression de vitesse
+        showSkeletons();
+    }
+
     try {
         const queryParams = new URLSearchParams();
         if (filters.q) queryParams.append('q', filters.q);
         if (filters.categorie && filters.categorie !== 'Tout') queryParams.append('categorie', filters.categorie);
 
         const response = await fetch(`api/get_products.php?${queryParams.toString()}`);
-        const text = await response.text();
+        if (!response.ok) throw new Error('Erreur serveur');
 
-        let data;
-        try {
-            data = JSON.parse(text);
-        } catch (e) {
-            throw new Error("Réponse serveur invalide : " + text.substring(0, 150));
-        }
+        const data = await response.json();
 
-        if (!response.ok) {
-            throw new Error(data.message || data.error || 'Erreur serveur');
-        }
-        
+        // 3. Mise à jour du cache et de l'affichage
         produits = data;
-        
-        // Au premier chargement, on génère aussi les catégories
+        produitsCache[cacheKey] = data;
+        localStorage.setItem('tj_cache_produits', JSON.stringify(produitsCache));
+
         if (filters.categorie === 'Tout' && filters.q === '') {
             genererCategories();
         }
 
-        divProduits.innerHTML = ""; // Vider avant d'afficher
+        divProduits.innerHTML = "";
         afficherProduits();
         divProduits.style.opacity = '1';
-        divProduits.style.display = 'grid'; // S'assurer que le display est correct
+        divProduits.style.display = 'grid';
 
     } catch (error) {
         console.error('Erreur de chargement des produits:', error);
-        
-        divProduits.innerHTML = `
-            <div style="text-align: center; padding: 40px; color: #721c24; grid-column: 1/-1;">
-                <h3><i class="ri-error-warning-line"></i> Oups !</h3>
-                <p>Impossible de charger les produits.</p>
-                <div style="background: #f8d7da; padding: 15px; margin: 15px auto; border-radius: 8px; display: inline-block; max-width: 90%; border: 1px solid #f5c6cb;">
-                    <strong>Détail :</strong> ${error.message}
-                </div>
-                <br>
-                <button onclick="location.reload()" class="btn-filtre active" style="margin-top: 15px; display: inline-flex;">Réessayer</button>
-            </div>
-        `;
-        divProduits.style.display = 'block';
+        if (!produitsCache[cacheKey]) {
+            divProduits.innerHTML = `<div class="error-msg">Problème de connexion. Vérifiez votre internet.</div>`;
+        }
     }
 
     if (loader) loader.style.display = 'none';
@@ -524,12 +581,13 @@ function afficherProduits() {
         `;
     }
 
-    // Mise en évidence du texte de recherche
-    let displayNom = produit.nom;
+    // Mise en évidence du texte de recherche (Sécurisé contre XSS)
+    const safeNom = escapeHTML(produit.nom);
+    let displayNom = safeNom;
     if (currentFilters.q) {
         const escapedFilter = currentFilters.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const regex = new RegExp(`(${escapedFilter})`, 'gi');
-        displayNom = displayNom.replace(regex, '<span class="highlight">$1</span>');
+        displayNom = safeNom.replace(regex, '<span class="highlight">$1</span>');
     }
 
     p.innerHTML = `
@@ -1103,47 +1161,46 @@ async function toggleRecording() {
     const recordStatus = document.getElementById('record-status');
     const audioPlayback = document.getElementById('audio-playback');
 
-    // Si on n'enregistre pas, on démarre
+    // Si on n'enregistre pas, on demande l'autorisation et on démarre
     if (!mediaRecorder || mediaRecorder.state === 'inactive') {
         try {
-            // Demander l'accès au micro
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            mediaRecorder = new MediaRecorder(stream);
-            audioChunks = []; // Vider les anciens morceaux
-            audioBlob = null; // Vider l'ancien fichier
+            recordStatus.textContent = "Demande d'autorisation du micro...";
 
-            // Quand des données sont disponibles
+            // Demander l'accès au micro (déclenche la fenêtre du navigateur)
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+            mediaRecorder = new MediaRecorder(stream);
+            audioChunks = [];
+            audioBlob = null;
+
             mediaRecorder.ondataavailable = event => {
                 audioChunks.push(event.data);
             };
 
-            // Quand l'enregistrement s'arrête
             mediaRecorder.onstop = () => {
-                // Créer le fichier audio
                 audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
                 const audioUrl = URL.createObjectURL(audioBlob);
                 audioPlayback.src = audioUrl;
-                audioPlayback.style.display = 'block'; // Afficher le lecteur
-                recordStatus.textContent = "Enregistrement terminé. Vous pouvez écouter avant de commander.";
+                audioPlayback.style.display = 'block';
+                recordStatus.textContent = "✅ Enregistrement terminé. Vous pouvez l'écouter.";
                 
-                // Arrêter les pistes du micro pour que l'icône disparaisse
                 stream.getTracks().forEach(track => track.stop());
             };
 
             mediaRecorder.start();
             btnRecord.classList.add('recording');
-            btnRecord.innerHTML = `<i class="ri-stop-fill"></i> Arrêter l'enregistrement`;
-            recordStatus.textContent = "Enregistrement en cours...";
+            btnRecord.innerHTML = `<i class="ri-stop-circle-line"></i> Arrêter de parler`;
+            recordStatus.textContent = "🎤 Je vous écoute... Parlez maintenant.";
             audioPlayback.style.display = 'none';
         } catch (err) {
-            console.error("Erreur d'accès au microphone:", err);
-            alert("Impossible d'accéder au microphone. Veuillez autoriser l'accès dans les paramètres de votre navigateur.");
-            recordStatus.textContent = "Erreur: Accès au microphone refusé.";
+            console.error("Erreur micro:", err);
+            recordStatus.textContent = "❌ Accès au micro refusé.";
+            alert("Pour décrire votre adresse vocalement, vous devez autoriser le micro dans votre navigateur.");
         }
-    } else { // Si on est en train d'enregistrer, on arrête
+    } else {
         mediaRecorder.stop();
         btnRecord.classList.remove('recording');
-        btnRecord.innerHTML = `<i class="ri-mic-line"></i> Enregistrer à nouveau`;
+        btnRecord.innerHTML = `<i class="ri-mic-line"></i> Recommencer l'enregistrement`;
     }
 }
 
@@ -1173,9 +1230,7 @@ function validerCommande() {
   let isAddressValid = false;
   if (addressMode === 'form') {
       const quartier = document.getElementById("quartier").value.trim();
-      const rue = document.getElementById("rue").value.trim();
-      const porte = document.getElementById("porte").value.trim();
-      if (quartier && rue && porte) {
+      if (quartier) {
           isAddressValid = true;
       }
   } else { // mode 'vocal'
@@ -1205,8 +1260,8 @@ async function finaliserCommande() {
     if (addressMode === 'form') {
         customerInfo = {
             quartier: document.getElementById("quartier").value.trim(),
-            rue: document.getElementById("rue").value.trim(),
-            porte: document.getElementById("porte").value.trim(),
+            rue: '',
+            porte: '',
             adresse_vocale: null,
             telephone: document.getElementById("telephone").value.trim(),
             paiement: document.querySelector('input[name="paiement"]:checked').value

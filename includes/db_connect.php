@@ -1,9 +1,26 @@
 <?php
 // Fichier: c:\laragon\www\SuguGo\includes\db_connect.php
 
-// Démarrer la session PHP pour gérer l'authentification
+// Démarrer la session PHP avec des paramètres de sécurité renforcés
 if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'lifetime' => 86400,
+        'path' => '/',
+        'domain' => '',
+        'secure' => false, // Mettre à true si vous passez en HTTPS
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
     session_start();
+}
+
+// Protection contre la fixation de session
+if (!isset($_SESSION['last_regeneration'])) {
+    session_regenerate_id(true);
+    $_SESSION['last_regeneration'] = time();
+} elseif (time() - $_SESSION['last_regeneration'] > 1800) {
+    session_regenerate_id(true);
+    $_SESSION['last_regeneration'] = time();
 }
 
 // En-têtes pour autoriser les requêtes cross-origin (utile pour le développement)
@@ -167,5 +184,17 @@ $conn->query("
         `email` VARCHAR(100) NOT NULL,
         `message` TEXT,
         `date_demande` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+");
+
+// Table des messages de contact
+$conn->query("
+    CREATE TABLE IF NOT EXISTS `contact_messages` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `nom` VARCHAR(100) NOT NULL,
+        `contact` VARCHAR(100) NOT NULL,
+        `message` TEXT NOT NULL,
+        `date_envoi` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `lu` TINYINT(1) DEFAULT 0
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ");

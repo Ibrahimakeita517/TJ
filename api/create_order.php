@@ -20,6 +20,13 @@ if (file_exists('../PHPMailer/src/PHPMailer.php')) {
     $phpmailer_dispo = true;
 }
 
+// Vérifier si l'utilisateur est connecté (Sécurité fondamentale)
+if (!isset($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(['message' => 'Veuillez vous connecter pour passer commande.']);
+    exit;
+}
+
 // Récupérer les données JSON envoyées par le client
 if (!isset($_POST['orderData'])) {
     http_response_code(400);
@@ -37,23 +44,48 @@ if (!isset($data->customer) || !isset($data->items) || !isset($data->total)) {
 
 $customer = $data->customer;
 $items = $data->items;
-$total = $data->total;
-$audio_path_for_db = null; // Variable pour stocker le chemin du fichier audio
+$total = floatval($data->total);
+$audio_path_for_db = null;
 
-// Gérer l'upload du fichier audio si présent
+// Gérer l'upload du fichier audio avec vérifications de sécurité
 if (isset($_FILES['audio_address']) && $_FILES['audio_address']['error'] === UPLOAD_ERR_OK) {
-    $audio_dir = '../uploads/audio/';
-    // Créer le dossier s'il n'existe pas
-    if (!is_dir($audio_dir)) {
-        mkdir($audio_dir, 0777, true);
+
+    // 1. Vérifier la taille (Max 5Mo)
+    if ($_FILES['audio_address']['size'] > 5 * 1024 * 1024) {
+        http_response_code(400);
+        echo json_encode(['message' => 'Le fichier audio est trop volumineux (max 5Mo).']);
+        exit;
     }
-    $audio_filename = 'order_' . uniqid() . '_' . time() . '.webm';
+
+    // 2. Vérifier l'extension (Seulement webm/ogg/mp3)
+    $allowed_extensions = ['webm', 'ogg', 'mp3'];
+    $file_extension = strtolower(pathinfo($_FILES['audio_address']['name'], PATHINFO_EXTENSION));
+
+    if (!in_array($file_extension, $allowed_extensions)) {
+        // On accepte aussi sans extension car MediaRecorder produit parfois des blobs sans extension
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime_type = finfo_file($finfo, $_FILES['audio_address']['tmp_name']);
+        finfo_close($finfo);
+
+        $allowed_mimes = ['audio/webm', 'audio/ogg', 'video/webm', 'application/octet-stream'];
+        if (!in_array($mime_type, $allowed_mimes)) {
+            http_response_code(400);
+            echo json_encode(['message' => 'Format audio non supporté.']);
+            exit;
+        }
+    }
+
+    $audio_dir = '../uploads/audio/';
+    if (!is_dir($audio_dir)) {
+        mkdir($audio_dir, 0755, true);
+    }
+
+    // Nom de fichier sécurisé (pas de caractères spéciaux de l'utilisateur)
+    $audio_filename = 'order_' . bin2hex(random_bytes(8)) . '_' . time() . '.webm';
     $audio_target_path = $audio_dir . $audio_filename;
 
     if (move_uploaded_file($_FILES['audio_address']['tmp_name'], $audio_target_path)) {
-        $audio_path_for_db = 'uploads/audio/' . $audio_filename; // On stocke le chemin relatif à la racine pour le web
-    } else {
-        error_log("Erreur: Impossible de déplacer le fichier audio uploadé.");
+        $audio_path_for_db = 'uploads/audio/' . $audio_filename;
     }
 }
 
