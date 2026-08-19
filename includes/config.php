@@ -1,7 +1,7 @@
 <?php
 // Fichier de configuration pour les informations sensibles
 
-define('SITE_URL', 'https://mistyrose-trout-418311.hostingersite.com'); 
+define('SITE_URL', 'http://tj.test'); // URL locale Laragon
 
 define('ADMIN_EMAIL', 'ibrahimakeita24@icloud.com'); // Mettez ici votre email iCloud
 

@@ -30,8 +30,8 @@ if (time() > $session_expiry) {
     exit;
 }
 
-// 2. Mettre à jour le mot de passe
-$hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
+// 2. Mettre à jour le mot de passe (en clair à la demande de l'utilisateur)
+$hashed_password = $new_password;
 $stmt = $conn->prepare("UPDATE users SET password = ? WHERE telephone = ?");
 $stmt->bind_param("ss", $hashed_password, $telephone);
 

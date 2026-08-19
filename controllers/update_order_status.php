@@ -12,7 +12,13 @@ if (!isset($data['id']) || !isset($data['status'])) {
 $id = intval($data['id']);
 $status = $conn->real_escape_string($data['status']);
 
-$sql = "UPDATE orders SET status = '$status' WHERE id = $id";
+// Si c'est une annulation par l'admin, on le précise
+$cancelled_by_sql = "";
+if ($status === 'cancelled') {
+    $cancelled_by_sql = ", cancelled_by = 'admin'";
+}
+
+$sql = "UPDATE orders SET status = '$status' $cancelled_by_sql WHERE id = $id";
 
 if ($conn->query($sql) === TRUE) {
     logActivity($conn, 'Mise à jour Commande', "Statut de la commande #$id changé en: $status");

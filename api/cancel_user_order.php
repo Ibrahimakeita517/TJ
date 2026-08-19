@@ -7,16 +7,16 @@ include '../includes/config.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-// Vérifier si les fichiers PHPMailer existent avant de les charger
+// Vérifier si les fichiers PHPMailer existent avant de les charger (chemin corrigé)
 $phpmailer_dispo = false;
-if (file_exists('PHPMailer/src/PHPMailer.php')) {
-    require 'PHPMailer/src/Exception.php';
-    require 'PHPMailer/src/PHPMailer.php';
-    require 'PHPMailer/src/SMTP.php';
+if (file_exists('../PHPMailer/src/PHPMailer.php')) {
+    require '../PHPMailer/src/Exception.php';
+    require '../PHPMailer/src/PHPMailer.php';
+    require '../PHPMailer/src/SMTP.php';
     $phpmailer_dispo = true;
 }
 
-session_start();
+// session_start() est déjà géré dans db_connect.php
 
 // 1. Vérifier si l'utilisateur est connecté
 if (!isset($_SESSION['user_id'])) {
@@ -36,8 +36,8 @@ $result = $stmt->get_result();
 
 if ($row = $result->fetch_assoc()) {
     if ($row['status'] !== 'completed' && $row['status'] !== 'cancelled') {
-        // 3. Procéder à l'annulation
-        $stmt_update = $conn->prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?");
+        // 3. Procéder à l'annulation (préciser que c'est le client)
+        $stmt_update = $conn->prepare("UPDATE orders SET status = 'cancelled', cancelled_by = 'client' WHERE id = ?");
         $stmt_update->bind_param("i", $order_id);
         if ($stmt_update->execute()) {
             // --- ENVOI DE L'EMAIL DE NOTIFICATION À L'ADMIN ---

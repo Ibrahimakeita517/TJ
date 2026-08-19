@@ -57,22 +57,26 @@ if (isset($_FILES['audio_address']) && $_FILES['audio_address']['error'] === UPL
         exit;
     }
 
-    // 2. Vérifier l'extension (Seulement webm/ogg/mp3)
-    $allowed_extensions = ['webm', 'ogg', 'mp3'];
-    $file_extension = strtolower(pathinfo($_FILES['audio_address']['name'], PATHINFO_EXTENSION));
+    // 2. Vérifier l'extension (Seulement webm/ogg/mp3/m4a)
+    $allowed_extensions = ['webm', 'ogg', 'mp3', 'm4a'];
+    $file_info = pathinfo($_FILES['audio_address']['name']);
+    $file_extension = isset($file_info['extension']) ? strtolower($file_info['extension']) : 'webm';
 
+    // Sécurité supplémentaire : vérifier le type MIME
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime_type = finfo_file($finfo, $_FILES['audio_address']['tmp_name']);
+    finfo_close($finfo);
+
+    $allowed_mimes = ['audio/webm', 'audio/ogg', 'audio/mpeg', 'audio/mp4', 'video/webm', 'application/octet-stream'];
+    if (!in_array($mime_type, $allowed_mimes)) {
+        http_response_code(400);
+        echo json_encode(['message' => 'Format audio non supporté (MIME: '.$mime_type.').']);
+        exit;
+    }
+
+    // fallback si l'extension est manquante ou non autorisée mais que le MIME est ok
     if (!in_array($file_extension, $allowed_extensions)) {
-        // On accepte aussi sans extension car MediaRecorder produit parfois des blobs sans extension
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime_type = finfo_file($finfo, $_FILES['audio_address']['tmp_name']);
-        finfo_close($finfo);
-
-        $allowed_mimes = ['audio/webm', 'audio/ogg', 'video/webm', 'application/octet-stream'];
-        if (!in_array($mime_type, $allowed_mimes)) {
-            http_response_code(400);
-            echo json_encode(['message' => 'Format audio non supporté.']);
-            exit;
-        }
+        $file_extension = 'webm';
     }
 
     $audio_dir = '../uploads/audio/';
@@ -80,8 +84,8 @@ if (isset($_FILES['audio_address']) && $_FILES['audio_address']['error'] === UPL
         mkdir($audio_dir, 0755, true);
     }
 
-    // Nom de fichier sécurisé (pas de caractères spéciaux de l'utilisateur)
-    $audio_filename = 'order_' . bin2hex(random_bytes(8)) . '_' . time() . '.webm';
+    // Nom de fichier sécurisé
+    $audio_filename = 'order_' . bin2hex(random_bytes(8)) . '_' . time() . '.' . $file_extension;
     $audio_target_path = $audio_dir . $audio_filename;
 
     if (move_uploaded_file($_FILES['audio_address']['tmp_name'], $audio_target_path)) {

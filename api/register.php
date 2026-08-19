@@ -36,8 +36,8 @@ try {
     }
     $stmt_check->close();
 
-    // Hachage du mot de passe
-    $password_hashed = password_hash($password_raw, PASSWORD_DEFAULT);
+    // Désactivation du hachage (à la demande de l'utilisateur)
+    $password_hashed = $password_raw;
 
     // Insertion
     $stmt = $conn->prepare("INSERT INTO users (nom, telephone, password, is_admin) VALUES (?, ?, ?, 0)");

@@ -29,16 +29,8 @@ try {
 
     if ($result->num_rows > 0) {
         $user = $result->fetch_assoc();
-        // Vérifie si le mot de passe correspond (clair ou haché)
+        // Vérifie si le mot de passe correspond
         if ($password === $user['password'] || password_verify($password, $user['password'])) {
-
-            // Si le mot de passe était en clair, on peut le hacher maintenant pour plus de sécurité
-            if ($password === $user['password'] && !password_get_info($user['password'])['algo']) {
-                $newHash = password_hash($password, PASSWORD_DEFAULT);
-                $updateStmt = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
-                $updateStmt->bind_param("si", $newHash, $user['id']);
-                $updateStmt->execute();
-            }
 
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_name'] = $user['nom'];

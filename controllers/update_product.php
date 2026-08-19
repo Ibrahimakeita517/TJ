@@ -53,28 +53,44 @@ try {
     $image1_path = $old_product['image'];
     $image2_path = $old_product['image2'];
 
-    // Fonction d'upload
+    // Fonction d'upload avec optimisation WebP
     function uploadImage($file, $target_dir, $old_path) {
         if (!is_dir($target_dir)) {
             mkdir($target_dir, 0777, true);
         }
-        $imageFileType = strtolower(pathinfo($file["name"], PATHINFO_EXTENSION));
-        $new_filename = uniqid('prod_', true) . '.' . $imageFileType;
-        $target_file = $target_dir . $new_filename;
 
-        if (getimagesize($file["tmp_name"]) === false) {
-            return ['success' => false, 'message' => 'Le fichier n\'est pas une image.'];
+        $info = getimagesize($file["tmp_name"]);
+        if ($info === false) {
+            return ['success' => false, 'message' => 'Le fichier n\'est pas une image valide.'];
         }
 
-        if (move_uploaded_file($file["tmp_name"], $target_file)) {
-            // Supprimer l'ancienne image si elle existe
-            // Note: $old_path est stocké comme "img/..." donc on doit remonter d'un cran
+        $new_filename = uniqid('prod_', true) . '.webp';
+        $target_file = $target_dir . $new_filename;
+
+        $source = null;
+        if ($info['mime'] === 'image/jpeg') $source = imagecreatefromjpeg($file["tmp_name"]);
+        elseif ($info['mime'] === 'image/png') $source = imagecreatefrompng($file["tmp_name"]);
+        elseif ($info['mime'] === 'image/webp') $source = imagecreatefromwebp($file["tmp_name"]);
+
+        $success = false;
+        if ($source && imagewebp($source, $target_file, 80)) {
+            $success = true;
+            imagedestroy($source);
+        } else {
+            // Fallback
+            $ext = strtolower(pathinfo($file["name"], PATHINFO_EXTENSION));
+            $new_filename = uniqid('prod_', true) . '.' . $ext;
+            $target_file = $target_dir . $new_filename;
+            $success = move_uploaded_file($file["tmp_name"], $target_file);
+        }
+
+        if ($success) {
             if ($old_path && file_exists('../' . $old_path)) {
                 unlink('../' . $old_path);
             }
             return ['success' => true, 'path' => 'img/' . $new_filename];
         } else {
-            return ['success' => false, 'message' => 'Erreur lors de l\'upload.'];
+            return ['success' => false, 'message' => 'Erreur lors de l\'upload ou de la conversion.'];
         }
     }
 

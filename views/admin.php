@@ -38,11 +38,32 @@ $lang = include '../includes/lang_fr.php';
             overflow: hidden;
         }
 
-        /* --- SIDEBAR STYLE --- */
+        /* --- MOBILE HEADER --- */
+        .mobile-header {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            z-index: 1000;
+            padding: 0 20px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .menu-toggle {
+            font-size: 1.8rem;
+            color: var(--primary);
+            cursor: pointer;
+        }
+
+        /* --- SIDEBAR STYLE (MODE CLAIR) --- */
         .sidebar {
             width: var(--sidebar-width);
-            background-color: var(--primary);
-            color: white;
+            background-color: #ffffff;
+            color: var(--text);
             display: flex;
             flex-direction: column;
             padding: 24px 16px;
@@ -50,6 +71,8 @@ $lang = include '../includes/lang_fr.php';
             transition: all 0.3s ease;
             flex-shrink: 0;
             overflow-y: auto;
+            border-right: 1px solid #e2e8f0;
+            z-index: 1100;
         }
         .logo {
             font-size: 2.2rem;
@@ -59,6 +82,7 @@ $lang = include '../includes/lang_fr.php';
             align-items: center;
             gap: 15px;
             padding-left: 10px;
+            color: var(--primary);
         }
         .logo i { color: var(--accent); font-size: 3rem; }
 
@@ -66,7 +90,7 @@ $lang = include '../includes/lang_fr.php';
         .menu-label {
             font-size: 0.7rem;
             text-transform: uppercase;
-            color: #64748b;
+            color: #94a3b8;
             margin-bottom: 12px;
             padding-left: 12px;
             font-weight: 700;
@@ -81,12 +105,13 @@ $lang = include '../includes/lang_fr.php';
             display: flex;
             align-items: center;
             gap: 12px;
-            color: #94a3b8;
+            color: #64748b;
             text-decoration: none;
             margin-bottom: 4px;
         }
-        .menu-item:hover { background-color: rgba(255,255,255,0.05); color: white; }
-        .menu-item.active { background-color: var(--accent); color: white; font-weight: 600; box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3); }
+        .menu-item:hover { background-color: #f8fafc; color: var(--primary); }
+        .menu-item.active { background-color: #eff6ff; color: var(--primary); font-weight: 600; }
+        .menu-item i { font-size: 1.2rem; }
 
         /* --- CONTENT --- */
         .main-content {
@@ -158,31 +183,51 @@ $lang = include '../includes/lang_fr.php';
         }
 
         @media (max-width: 768px) {
-            body {
-                display: block;
-                height: auto;
-                overflow: visible;
-            }
+            .mobile-header { display: flex; }
             .sidebar {
-                width: 100%;
-                height: auto;
-                position: relative;
-                padding: 15px;
-                overflow: visible;
+                position: fixed;
+                left: -260px;
+                top: 0;
+                bottom: 0;
+                width: 260px !important;
+                transition: left 0.3s ease;
+            }
+            .sidebar.open {
+                left: 0;
+                box-shadow: 10px 0 30px rgba(0,0,0,0.1);
+            }
+            .sidebar.open .logo span, .sidebar.open .menu-item span, .sidebar.open .menu-label {
+                display: block;
             }
             .main-content {
-                padding: 20px;
-                height: auto;
-                overflow: visible;
+                padding: 80px 20px 20px;
             }
-            header { flex-direction: column; align-items: flex-start; }
-            .date-badge { width: 100%; justify-content: center; box-sizing: border-box; }
+            header h1 { font-size: 1.5rem; }
+            .stats-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+            .stat-card { padding: 15px; flex-direction: column; align-items: flex-start; gap: 10px; }
+            .stat-card .icon { width: 40px; height: 40px; font-size: 1.2rem; }
+            .stat-card .info h3 { font-size: 1.2rem; }
+            .chart-card { padding: 20px; }
+            .chart-header { flex-direction: column; gap: 15px; }
+            .chart-container { height: 250px !important; }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
 
-    <nav class="sidebar">
+    <div class="mobile-header">
+        <div class="menu-toggle" onclick="toggleSidebar()">
+            <i class="ri-menu-2-line"></i>
+        </div>
+        <div style="font-weight: 800; color: var(--primary);">Dashboard TJ</div>
+        <div style="width: 30px;"></div> <!-- Spacer -->
+    </div>
+
+    <nav class="sidebar" id="sidebar">
         <div class="logo">
             <i class="ri-flashlight-fill"></i> <span><?php echo $lang['app_name']; ?></span>
         </div>
@@ -257,13 +302,29 @@ $lang = include '../includes/lang_fr.php';
                     <i class="ri-line-chart-line"></i> Données en direct
                 </div>
             </div>
-            <div style="height: 350px;">
+            <div class="chart-container" style="height: 350px;">
                 <canvas id="salesChart"></canvas>
             </div>
         </div>
     </main>
 
     <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // Fermer le sidebar si on clique en dehors sur mobile
+        document.addEventListener('click', (e) => {
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.querySelector('.menu-toggle');
+            if (window.innerWidth <= 768 &&
+                sidebar.classList.contains('open') &&
+                !sidebar.contains(e.target) &&
+                !menuToggle.contains(e.target)) {
+                sidebar.classList.remove('open');
+            }
+        });
+
         document.addEventListener('DOMContentLoaded', async () => {
             const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
             document.getElementById('date-text').textContent = new Date().toLocaleDateString('fr-FR', options);

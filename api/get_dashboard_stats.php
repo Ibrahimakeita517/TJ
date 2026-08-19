@@ -15,11 +15,14 @@ try {
     $stats = $stats_result->fetch_assoc();
     $stats['total_revenue'] = $stats['total_revenue'] ?? 0; // Gérer le cas où il n'y a pas de revenus
 
-    // 2. Ventes des 7 derniers jours pour le graphique (uniquement commandes complétées)
+    // 2. Ventes des 7 derniers jours pour le graphique
+    // On inclut les commandes 'completed' ET 'pending' pour le CA prévisionnel,
+    // ou seulement 'completed' selon votre choix. Ici, on prend tout ce qui n'est pas annulé.
     $sales_query = "
         SELECT DATE(date_commande) as order_date, SUM(total) as daily_total
         FROM orders
-        WHERE date_commande >= CURDATE() - INTERVAL 6 DAY AND status = 'completed'
+        WHERE date_commande >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        AND status != 'cancelled'
         GROUP BY DATE(date_commande)
         ORDER BY order_date ASC
     ";

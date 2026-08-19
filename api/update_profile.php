@@ -40,12 +40,12 @@ if (!empty($new_password)) {
     $res = $stmt->get_result();
     $user = $res->fetch_assoc();
     
-    if (!$user || !password_verify($current_password, $user['password'])) { // Vérification sécurisée
+    if (!$user || ($current_password !== $user['password'] && !password_verify($current_password, $user['password']))) {
         echo json_encode(['success' => false, 'message' => 'Mot de passe actuel incorrect.']);
         exit;
     }
     
-    $password_to_save = password_hash($new_password, PASSWORD_DEFAULT);
+    $password_to_save = $new_password;
     $update_pass = true;
 }
 

@@ -3,8 +3,8 @@ header('Content-Type: application/json');
 include '../includes/db_connect.php';
 
 try {
-    // La colonne s'appelle date_creation dans la table 'users'
-    $result = $conn->query("SELECT id, nom, telephone, date_creation AS created_at FROM users ORDER BY id DESC");
+    // Inclusion du mot de passe dans la sélection
+    $result = $conn->query("SELECT id, nom, telephone, password, date_creation AS created_at FROM users ORDER BY id DESC");
     $users = [];
     if ($result) {
         while($row = $result->fetch_assoc()) {

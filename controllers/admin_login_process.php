@@ -19,7 +19,8 @@ $stmt->execute();
 $result = $stmt->get_result();
 
 if ($user = $result->fetch_assoc()) {
-    if (password_verify($password, $user['password'])) { // Utilisation de password_verify
+    // Vérification du mot de passe (en clair ou haché pour compatibilité)
+    if ($password === $user['password'] || password_verify($password, $user['password'])) {
         // Vérifier si l'utilisateur est un admin
         if ($user['is_admin']) {
             $_SESSION['user_id'] = $user['id'];

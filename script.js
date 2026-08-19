@@ -16,6 +16,36 @@ let isLoggedIn = false; // État de connexion
 let currentUser = null;
 let pageRefreshIntervalId = null; // ID pour les intervalles de rafraîchissement automatique
 
+function getRelativeTime(dateString) {
+    if (!dateString) return "1 j";
+
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInSeconds = Math.max(0, Math.floor((now - date) / 1000));
+    const diffInDays = Math.floor(diffInSeconds / 86400);
+
+    // 1. Affichage en JOURS (pour moins d'une semaine)
+    if (diffInDays < 7) {
+        return diffInDays === 0 ? "1 j" : `${diffInDays} j`;
+    }
+
+    // 2. Affichage en SEMAINES (pour moins d'un mois / 30 jours)
+    if (diffInDays < 30) {
+        const diffInWeeks = Math.floor(diffInDays / 7);
+        return `${diffInWeeks} ${diffInWeeks > 1 ? 'semaines' : 'semaine'}`;
+    }
+
+    // 3. Affichage en MOIS (pour moins d'un an / 365 jours)
+    if (diffInDays < 365) {
+        const diffInMonths = Math.floor(diffInDays / 30);
+        return `${diffInMonths} mois`;
+    }
+
+    // 4. Affichage en ANS
+    const diffInYears = Math.floor(diffInDays / 365);
+    return `${diffInYears} ${diffInYears > 1 ? 'ans' : 'an'}`;
+}
+
 // --- FONCTIONS DE SÉCURITÉ ---
 function escapeHTML(str) {
     if (!str) return "";
@@ -264,27 +294,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // --- Gestion du Mode Sombre ---
-  const btnTheme = document.getElementById('btn-theme');
-  const currentTheme = localStorage.getItem('theme');
-
-  if (currentTheme === 'dark') {
-    document.body.classList.add('dark-mode');
-    if (btnTheme) btnTheme.innerHTML = '<i class="ri-sun-line"></i> Mode Clair';
-  }
-
-  if (btnTheme) {
-    btnTheme.addEventListener('click', () => {
-      document.body.classList.toggle('dark-mode');
-      if (document.body.classList.contains('dark-mode')) {
-        btnTheme.innerHTML = '<i class="ri-sun-line"></i> Mode Clair';
-        localStorage.setItem('theme', 'dark');
-      } else {
-        btnTheme.innerHTML = '<i class="ri-moon-line"></i> Mode Sombre';
-        localStorage.setItem('theme', 'light');
-      }
-    });
-  }
 
   // --- Bouton Retour en haut ---
   const btnBackToTop = document.getElementById('btn-back-to-top');
@@ -602,7 +611,7 @@ function afficherProduits() {
         </div>
         <div class="moq-info">MOQ: 1 pièce | ${Math.floor(Math.random() * 500) + 50} vendus</div>
         <div class="verified-badge">
-          <i class="ri-checkbox-circle-fill"></i> Verified • 1 an
+          <i class="ri-checkbox-circle-fill"></i> Verified <span class="badge-date">• ${getRelativeTime(produit.created_at)}</span>
         </div>
       </div>
     `;
@@ -834,6 +843,12 @@ function ouvrirPageDetail(id) {
       }
   }
 
+  // Affichage de l'ancienneté Verified
+  const detailVerifiedTime = document.getElementById('detailVerifiedTime');
+  if (detailVerifiedTime) {
+      detailVerifiedTime.textContent = getRelativeTime(produit.created_at);
+  }
+
   // Configurer le bouton d'ajout
   const btnAjout = document.getElementById('btn-ajout-detail');
   if (btnAjout) {
@@ -879,12 +894,22 @@ async function rafraichirHistorique() {
   
   // Pour éviter le scintillement, on ne montre "Chargement..." que la première fois.
   if (div.innerHTML === "" || div.innerHTML.includes("Chargement")) {
-    div.innerHTML = "<p>Chargement de l'historique...</p>";
+    div.innerHTML = "<div class='loading-spinner-container'><div class='loader' style='display:block; margin: 20px auto;'></div><p style='text-align:center;'>Chargement de vos commandes...</p></div>";
+  }
+
+  // Si on ne sait pas encore si on est connecté, on attend un peu le checkSession
+  if (!isLoggedIn) {
+      // Tentative de re-vérification rapide de la session au cas où le DOMContentLoaded est allé trop vite
+      await checkSession();
   }
 
   if (!isLoggedIn) {
-    div.innerHTML = `<p>Veuillez vous <a href="#" onclick="ouvrirAuthModal()">connecter</a> pour voir votre historique de commandes.</p>`;
-    clearPageIntervals(); // Arrêter le rafraîchissement si l'utilisateur se déconnecte
+    div.innerHTML = `
+      <div style="text-align: center; padding: 40px 20px;">
+        <i class="ri-user-follow-line" style="font-size: 3rem; color: var(--border-color); margin-bottom: 15px; display: block;"></i>
+        <p>Veuillez vous <a href="#" onclick="ouvrirAuthModal(); return false;" style="color: var(--secondary-color); font-weight: 700;">connecter</a> pour voir votre historique de commandes.</p>
+      </div>`;
+    clearPageIntervals();
     return;
   }
 
@@ -909,7 +934,11 @@ async function rafraichirHistorique() {
 
       let articlesHtml = '<ul>';
       cmd.items.forEach(item => {
-        articlesHtml += `<li><span>${item.quantite}x ${item.product_nom}</span> <span>${item.prix_unitaire * item.quantite} F</span></li>`;
+        articlesHtml += `
+          <li>
+            <span class="item-name">${item.quantite}x ${item.product_nom}</span>
+            <span class="item-price">${item.prix_unitaire * item.quantite} F</span>
+          </li>`;
       });
       articlesHtml += '</ul>';
 
@@ -920,20 +949,47 @@ async function rafraichirHistorique() {
           default: statusLabel = 'En attente'; statusClass = 'status-attente'; break;
       }
 
-      // Ajouter un bouton d'annulation si la commande est encore en attente
+      // Bouton d'annulation modernisé
       let btnCancelHtml = '';
       if (cmd.status !== 'completed' && cmd.status !== 'cancelled') {
-          btnCancelHtml = `<button onclick="annulerCommandeUtilisateur(${cmd.id})" style="background-color: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; margin-top: 10px; font-size: 0.9rem;"><i class="ri-close-circle-line"></i> Annuler la commande</button>`;
+          btnCancelHtml = `<button class="btn-cancel-order" onclick="annulerCommandeUtilisateur(${cmd.id})">
+              <i class="ri-close-circle-line"></i> Annuler
+          </button>`;
+      }
+
+      // Détails de l'adresse modernisés
+      let adresseHtml = '';
+      if (cmd.adresse_vocale) {
+          adresseHtml = `<div class="commande-adresse-modern">
+              <div style="flex: 1;">
+                <span style="display: block; font-weight: 600; margin-bottom: 5px;"><i class="ri-mic-line"></i> Adresse vocale</span>
+                <audio class="audio-address-player" controls src="${cmd.adresse_vocale}"></audio>
+              </div>
+          </div>`;
+      } else if (cmd.quartier) {
+          adresseHtml = `<div class="commande-adresse-modern">
+              <i class="ri-map-pin-line"></i>
+              <span>${escapeHTML(cmd.quartier)}</span>
+          </div>`;
       }
 
       card.innerHTML = `
         <div class="commande-header">
-          <span><i class="ri-calendar-line"></i> ${new Date(cmd.date_commande).toLocaleDateString()}</span>
+          <div class="commande-info-main">
+            <span class="commande-id">Commande #${cmd.id}</span>
+            <span class="commande-date"><i class="ri-calendar-event-line"></i> ${new Date(cmd.date_commande).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'})}</span>
+          </div>
           <span class="commande-status ${statusClass}">${statusLabel}</span>
         </div>
         <div class="commande-details">
           ${articlesHtml}
-          <div class="commande-total">Total : ${cmd.total} FCFA</div>
+          ${adresseHtml}
+        </div>
+        <div class="commande-footer">
+          <div class="commande-total-box">
+            <span class="total-label">Total à payer</span>
+            <span class="total-amount">${cmd.total} FCFA</span>
+          </div>
           ${btnCancelHtml}
         </div>
       `;
@@ -1566,11 +1622,15 @@ async function logout() {
   isLoggedIn = false;
   currentUser = null;
   updateUserUI(false);
-  fermerPageCheckout(); // Fermer la caisse si ouverte
-  if(document.getElementById('profilPage').style.display === 'block') {
-      fermerPageProfil();
+
+  // Si on est sur une page spécifique qui nécessite d'être connecté (comme le checkout ou le profil), on redirige vers l'accueil
+  const currentPath = window.location.pathname;
+  if (currentPath.includes('checkout.php') || currentPath.includes('profile.php') || currentPath.includes('orders.php')) {
+      location.href = 'index.php';
+  } else {
+      // Sinon on rafraîchit simplement la page pour mettre à jour l'affichage
+      location.reload();
   }
-  document.getElementById('listeProduits').style.display = 'grid'; // Retour accueil
 }
 
 async function ouvrirPageProfil() {

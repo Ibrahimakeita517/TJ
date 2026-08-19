@@ -10,8 +10,8 @@ $q = isset($_GET['q']) ? $_GET['q'] : '';
 $categorie = isset($_GET['categorie']) ? $_GET['categorie'] : 'Tout';
 $tri = isset($_GET['tri']) ? $_GET['tri'] : 'defaut';
 
-// Ne récupérez que ce qui est nécessaire pour l'affichage en grille (on enlève la description souvent lourde)
-$sql = "SELECT id, nom, prix, poids, unite_poids, image, image2, categorie, promo, marque FROM products WHERE 1=1";
+// Ne récupérez que ce qui est nécessaire pour l'affichage en grille
+$sql = "SELECT id, nom, prix, poids, unite_poids, image, image2, categorie, promo, marque, created_at FROM products WHERE 1=1";
 $params = [];
 $types = "";
 

@@ -113,6 +113,18 @@ $conn->query("
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ");
 
+// Migration : Ajouter cancelled_by si elle n'existe pas
+$check_cancelled_by = $conn->query("SHOW COLUMNS FROM `orders` LIKE 'cancelled_by'");
+if ($check_cancelled_by && $check_cancelled_by->num_rows == 0) {
+    $conn->query("ALTER TABLE `orders` ADD `cancelled_by` VARCHAR(50) DEFAULT NULL AFTER `status`;");
+}
+
+// Migration : Ajouter created_at aux produits si elle n'existe pas
+$check_prod_date = $conn->query("SHOW COLUMNS FROM `products` LIKE 'created_at'");
+if ($check_prod_date && $check_prod_date->num_rows == 0) {
+    $conn->query("ALTER TABLE `products` ADD `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP AFTER `promo`;");
+}
+
 // Table des articles de commande
 $conn->query("
     CREATE TABLE IF NOT EXISTS `order_items` (
