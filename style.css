@@ -114,7 +114,7 @@ button, input, select, textarea {
   margin: 0 auto;
 }
 
-/Catégories* Layout principal avec sidebar */
+/* Layout principal avec sidebar */
 main {
     display: grid;
     grid-template-columns: 1fr; /* Mobile-first: une seule colonne */
@@ -650,22 +650,25 @@ header {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   color: #12B76A;
   opacity: 0.95;
   font-weight: 700;
   margin-top: auto;
   padding-top: 5px;
+  flex-wrap: wrap;
 }
 
 .verified-badge i {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
 .badge-date {
   color: #667085;
   font-weight: 500;
   margin-left: 2px;
+  font-size: 0.65rem;
+  white-space: nowrap;
 }
 
 /* --- SIDEBAR FILTRES (GAUCHE) --- */
@@ -1157,6 +1160,61 @@ input:focus, select:focus, textarea:focus {
 .btn-record.recording {
     animation: pulse-record 1.5s infinite;
     background: #c53030;
+}
+
+/* Boîte d'aide pour le micro bloqué */
+.micro-helper-box {
+    background: #fff4f2;
+    border: 1px solid #feb2b2;
+    padding: 18px;
+    border-radius: 12px;
+    margin-top: 15px;
+    text-align: left;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    animation: fadeIn 0.3s ease-out;
+}
+
+.micro-helper-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #d32f2f;
+    font-weight: 700;
+    margin-bottom: 10px;
+    font-size: 1rem;
+}
+
+.micro-helper-text {
+    font-size: 0.88rem;
+    color: #4a5568;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+.micro-helper-text strong {
+    color: #1a202c;
+}
+
+.btn-retry-micro {
+    background: #d32f2f;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.btn-retry-micro:hover {
+    background: #b91c1c;
+    transform: translateY(-1px);
 }
 
 /* Payment Grid */

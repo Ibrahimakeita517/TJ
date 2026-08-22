@@ -1217,6 +1217,25 @@ async function toggleRecording() {
     const recordStatus = document.getElementById('record-status');
     const audioPlayback = document.getElementById('audio-playback');
 
+    // Vérifier si le micro est accessible
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        recordStatus.innerHTML = `
+            <div class="micro-helper-box">
+                <div class="micro-helper-header">
+                    <i class="ri-mic-line"></i>
+                    <span>Activez votre micro</span>
+                </div>
+                <p class="micro-helper-text">
+                    Pour commander avec votre voix, vous devez autoriser le micro dans les réglages de votre navigateur (cliquez sur le <strong>cadenas</strong> en haut de l'écran).
+                </p>
+                <button onclick="window.location.reload()" class="btn-retry-micro">
+                    <i class="ri-refresh-line"></i> J'ai activé, actualiser
+                </button>
+            </div>
+        `;
+        return;
+    }
+
     // Si on n'enregistre pas, on demande l'autorisation et on démarre
     if (!mediaRecorder || mediaRecorder.state === 'inactive') {
         try {
@@ -1250,8 +1269,31 @@ async function toggleRecording() {
             audioPlayback.style.display = 'none';
         } catch (err) {
             console.error("Erreur micro:", err);
-            recordStatus.textContent = "❌ Accès au micro refusé.";
-            alert("Pour décrire votre adresse vocalement, vous devez autoriser le micro dans votre navigateur.");
+
+            if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                recordStatus.innerHTML = `
+                    <div class="micro-helper-box">
+                        <div class="micro-helper-header">
+                            <i class="ri-mic-off-line"></i>
+                            <span>Microphone bloqué</span>
+                        </div>
+                        <p class="micro-helper-text">
+                            Vous avez refusé l'accès au micro. Pour continuer, veuillez l'autoriser dans les réglages de votre navigateur (icône <strong>cadenas</strong>).
+                        </p>
+                        <button onclick="toggleRecording()" class="btn-retry-micro">
+                            <i class="ri-refresh-line"></i> Réessayer
+                        </button>
+                    </div>
+                `;
+            } else {
+                recordStatus.innerHTML = `
+                    <div class="micro-helper-box">
+                        <p class="micro-helper-text">
+                            <i class="ri-error-warning-line"></i> Impossible d'accéder au micro. Veuillez l'activer dans les réglages de votre téléphone.
+                        </p>
+                    </div>
+                `;
+            }
         }
     } else {
         mediaRecorder.stop();
